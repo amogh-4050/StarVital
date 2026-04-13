@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv
+venv/
+ENV/
+venv.bak/
+.env
+
+# Node.js
+node_modules/
+dist/
+dist-ssr/
+*.local
+.pnpm-debug.log*
+
+# Vite
+.vite/
+
+# Simulation Data and Logs
+backend/biogears_run.log
+backend/simulation_results.csv
+backend/cardiovascular_digital_twin_output.png
+frontend/src/assets/simulation_data.json
+
+# OS files
+.DS_Store
+Thumbs.db
