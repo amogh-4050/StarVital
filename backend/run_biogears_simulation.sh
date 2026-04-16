@@ -19,9 +19,10 @@ echo "1. Running BioGears Physiology Engine Simulation..."
 echo "---------------------------------------------------------"
 
 # Running the Cardiovascular-focused how-to (Hemorrhage simulation)
-# This simulates a real physiological event (bleeding and recovery)
-./bin/howtos/howto-hemorrhage > "$SCRIPT_DIR/biogears_run.log" 2>&1
+# Using 'tee' to show output in terminal AND save to log
+./bin/howtos/howto-hemorrhage 2>&1 | tee "$SCRIPT_DIR/biogears_run.log"
 
+echo ""
 echo "BioGears Simulation Complete. Results saved to HowToHemorrhage.csv"
 
 # Copy the fresh results for analysis
@@ -37,7 +38,6 @@ echo "2. Running Astronaut Cardiovascular Digital Twin Pipeline..."
 echo "---------------------------------------------------------"
 
 # Run the digital twin analysis
-# We point it to the fresh simulation data
 cd "$SCRIPT_DIR"
 python3 cv_digital_twin.py
 

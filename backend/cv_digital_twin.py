@@ -30,6 +30,15 @@ def load_biogears_data(file_path):
     cv_data = df[available_cols].copy()
     cv_data.rename(columns={col: column_mapping[col] for col in available_cols}, inplace=True)
     
+    # Simulate missing sensors if not present
+    if "RespirationRate" not in cv_data.columns:
+        # Baseline ~12-16 breaths per minute
+        cv_data["RespirationRate"] = 14 + (cv_data["HeartRate"] - 72) * 0.1 + np.random.normal(0, 0.2, len(cv_data))
+    
+    if "OxygenSaturation" not in cv_data.columns:
+        # Baseline ~98-99%
+        cv_data["OxygenSaturation"] = 98.5 + np.random.normal(0, 0.1, len(cv_data))
+    
     print(f"Successfully loaded {len(cv_data)} records.")
     return cv_data
 
@@ -53,15 +62,19 @@ def simulate_radiation_event(cv_data, event_start_time=100, event_duration=60, d
     # E.g., 5% HR increase per 1.0 Sv absorbed
     hr_sensitivity = 0.05 
     map_sensitivity = 0.03
+    resp_sensitivity = 0.08 # Respiration is very sensitive to stress
+    spo2_sensitivity = -0.01 # SpO2 drops slightly with high dose
     
     cv_data["HR_twin"] = cv_data["HeartRate"] * (1.0 + (cv_data["Absorbed_Dose"] * hr_sensitivity))
     cv_data["MAP_twin"] = cv_data["MAP"] * (1.0 + (cv_data["Absorbed_Dose"] * map_sensitivity))
+    cv_data["Resp_twin"] = cv_data["RespirationRate"] * (1.0 + (cv_data["Absorbed_Dose"] * resp_sensitivity))
+    cv_data["SpO2_twin"] = cv_data["OxygenSaturation"] + (cv_data["Absorbed_Dose"] * spo2_sensitivity)
     
     # Add some physiological noise to the twin signals
-    noise_hr = np.random.normal(0, 0.5, len(cv_data))
-    noise_map = np.random.normal(0, 0.3, len(cv_data))
-    cv_data["HR_twin"] += noise_hr
-    cv_data["MAP_twin"] += noise_map
+    cv_data["HR_twin"] += np.random.normal(0, 0.5, len(cv_data))
+    cv_data["MAP_twin"] += np.random.normal(0, 0.3, len(cv_data))
+    cv_data["Resp_twin"] += np.random.normal(0, 0.2, len(cv_data))
+    cv_data["SpO2_twin"] += np.random.normal(0, 0.05, len(cv_data))
     
     return cv_data
 
@@ -73,9 +86,14 @@ def process_signals(cv_data, window_size=5):
     print(f"Applying moving average filter (window={window_size})...")
     cv_data["HR_filtered"] = cv_data["HR_twin"].rolling(window=window_size).mean()
     cv_data["MAP_filtered"] = cv_data["MAP_twin"].rolling(window=window_size).mean()
+    cv_data["Resp_filtered"] = cv_data["Resp_twin"].rolling(window=window_size).mean()
+    cv_data["SpO2_filtered"] = cv_data["SpO2_twin"].rolling(window=window_size).mean()
+    
     # Fill NaNs from rolling window with original values
-    cv_data["HR_filtered"] = cv_data["HR_filtered"].fillna(cv_data["HR_twin"])
-    cv_data["MAP_filtered"] = cv_data["MAP_filtered"].fillna(cv_data["MAP_twin"])
+    for col in ["HR_filtered", "MAP_filtered", "Resp_filtered", "SpO2_filtered"]:
+        twin_col = col.replace("_filtered", "_twin")
+        cv_data[col] = cv_data[col].fillna(cv_data[twin_col])
+        
     return cv_data
 
 def monitor_risks(cv_data, hr_limit=100, map_limit=110):
@@ -198,6 +216,7 @@ if __name__ == "__main__":
         os.makedirs(os.path.dirname(ui_json_path), exist_ok=True)
         # Select key columns for UI to keep file size small
         ui_cols = ["Time", "HeartRate", "MAP", "Absorbed_Dose", "HR_filtered", "MAP_filtered", 
+                   "Resp_filtered", "SpO2_filtered",
                    "Systolic", "Diastolic", "BloodVolume", "CardiacOutput", "Risk_Level"]
         cv_df[ui_cols].to_json(ui_json_path, orient="records")
         print(f"UI data exported to {ui_json_path}")
