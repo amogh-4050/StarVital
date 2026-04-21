@@ -1,5 +1,7 @@
 export interface SimulationData {
   Time: number;
+  Mission_Phase?: string;
+  Time_To_Critical_HR?: number;
   HeartRate: number;
   MAP: number;
   Systolic?: number;

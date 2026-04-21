@@ -12,6 +12,8 @@ interface ChartProps {
 }
 
 export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey, baselineKey, unit, color }) => {
+  const [isMounted, setIsMounted] = React.useState(false);
+  React.useEffect(() => { setIsMounted(true); }, []);
   const upperKey = dataKey.replace('_filtered', '_upper');
   const lowerKey = dataKey.replace('_filtered', '_lower');
   const gradientId = `gradient-${dataKey}`;
@@ -28,7 +30,9 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
       <div style={{ position: 'absolute', top: '-25px', right: '10px', display: 'flex', alignItems: 'center', gap: '5px', opacity: 0.5, zIndex: 10 }}>
          <ZoomIn size={12} /> <span style={{ fontSize: '0.6rem' }}>DRAG BRUSH TO ZOOM</span>
       </div>
-      <ResponsiveContainer width="100%" height="100%">
+      {isMounted && (
+      <div style={{ width: '100%', height: 250 }}>
+        <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 10, right: 30, left: 10, bottom: 40 }}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -112,6 +116,8 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
           />
         </AreaChart>
       </ResponsiveContainer>
+      </div>
+      )}
     </div>
   );
 });

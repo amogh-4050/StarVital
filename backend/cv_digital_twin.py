@@ -46,7 +46,7 @@ def load_biogears_data(file_path):
 # 2. Radiation Event Simulation - Modeling External Stressor
 # ---------------------------------------------------------
 
-def simulate_radiation_event(cv_data, event_start_time=100, event_duration=60, dose_rate=0.05):
+def simulate_radiation_event(cv_data, event_start_time=100, event_duration=3600, dose_rate=2.777e-10):
     print(f"Modelling cumulative radiation event (Rate: {dose_rate} Sv/s)...")
     
     # Initialize dose tracking

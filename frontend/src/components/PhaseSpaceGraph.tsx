@@ -7,6 +7,8 @@ interface PhaseSpaceGraphProps {
 }
 
 export const PhaseSpaceGraph: React.FC<PhaseSpaceGraphProps> = React.memo(({ data }) => {
+  const [isMounted, setIsMounted] = React.useState(false);
+  React.useEffect(() => { setIsMounted(true); }, []);
   // Use the last 50 points to show trajectory
   const recentData = data.slice(-50);
 
@@ -18,7 +20,9 @@ export const PhaseSpaceGraph: React.FC<PhaseSpaceGraphProps> = React.memo(({ dat
 
   return (
     <div style={{ height: '100%', width: '100%', minHeight: '200px' }}>
-      <ResponsiveContainer width="100%" height="100%">
+      {isMounted && (
+      <div style={{ width: '100%', height: 220 }}>
+        <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 10, right: 10, bottom: 10, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
           <XAxis 
@@ -57,6 +61,8 @@ export const PhaseSpaceGraph: React.FC<PhaseSpaceGraphProps> = React.memo(({ dat
           </Scatter>
         </ScatterChart>
       </ResponsiveContainer>
+      </div>
+      )}
     </div>
   );
 });
