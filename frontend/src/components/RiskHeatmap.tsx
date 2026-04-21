@@ -34,12 +34,13 @@ export const RiskHeatmap: React.FC<RiskHeatmapProps> = React.memo(({ data, dataL
         gap: '3px',
         marginBottom: '0.75rem'
       }}>
-        {recentData.map((d) => {
+        {recentData.map((d, i) => {
           const isCritical = d.Risk_Level.includes('Red');
+          const missionHour = d.Mission_Time_h.toFixed(1);
           return (
             <div 
-              key={d.Time} 
-              title={`T: ${d.Time.toFixed(1)}s | Risk: ${d.Risk_Level}`}
+              key={`${d.Mission_Time_h}-${i}`} 
+              title={`Day ${Math.floor(d.Mission_Time_h/24)+1}, ${missionHour}h | Risk: ${d.Risk_Level}`}
               className={isCritical ? 'pulse-mini' : ''}
               style={{ 
                 height: '12px', 

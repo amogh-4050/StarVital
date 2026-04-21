@@ -9,9 +9,10 @@ interface ChartProps {
   baselineKey: string;
   unit: string;
   color: string;
+  animDuration?: number; // ms, 0 = no animation (default for fast streams)
 }
 
-export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey, baselineKey, unit, color }) => {
+export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey, baselineKey, unit, color, animDuration = 0 }) => {
   const [isMounted, setIsMounted] = React.useState(false);
   React.useEffect(() => { setIsMounted(true); }, []);
   const upperKey = dataKey.replace('_filtered', '_upper');
@@ -25,6 +26,18 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
            lowerKey in data[data.length - 1];
   }, [data, upperKey, lowerKey]);
 
+  // COMPARISON KEY: Mapping correctly to the server-provided baseline columns
+  const baseKey = dataKey.includes('HR') ? 'HR_baseline' : 
+                  dataKey.includes('MAP') ? 'MAP_baseline' : 
+                  baselineKey;
+
+  // PERFORMANCE: Downsample data for rendering if array is too large (> 500 pts)
+  const plotData = useMemo(() => {
+    if (data.length <= 500) return data;
+    const step = Math.ceil(data.length / 500);
+    return data.filter((_, i) => i % step === 0);
+  }, [data]);
+
   return (
     <div className="chart-container" style={{ height: '100%', width: '100%', position: 'relative', minHeight: '250px' }}>
       <div style={{ position: 'absolute', top: '-25px', right: '10px', display: 'flex', alignItems: 'center', gap: '5px', opacity: 0.5, zIndex: 10 }}>
@@ -33,7 +46,7 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
       {isMounted && (
       <div style={{ width: '100%', height: 250 }}>
         <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 10, right: 30, left: 10, bottom: 40 }}>
+        <AreaChart data={plotData} margin={{ top: 10, right: 30, left: 10, bottom: 40 }}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor={color} stopOpacity={0.3}/>
@@ -42,11 +55,16 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
           <XAxis 
-            dataKey="Time" 
+            dataKey="Mission_Time_h" 
             type="number" 
             domain={['auto', 'auto']} 
             stroke="#94a3b8"
-            tick={{ fontSize: 14, fill: '#f8fafc', fontWeight: 'bold' }}
+            tick={{ fontSize: 13, fill: '#64748b', fontWeight: 'bold' }}
+            tickFormatter={(value) => {
+              const day = Math.floor(value / 24) + 1;
+              const hour = Math.floor(value % 24);
+              return `D${day} ${hour}h`;
+            }}
             hide={false}
           />
           <YAxis 
@@ -72,7 +90,7 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
               strokeOpacity={0.8}
               strokeWidth={2}
               fill={color} 
-              fillOpacity={0.5} 
+              fillOpacity={0.15} 
               connectNulls
               isAnimationActive={false}
               name="Uncertainty Range"
@@ -90,11 +108,12 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
 
           <Line 
             type="monotone" 
-            dataKey={baselineKey} 
+            dataKey={baseKey} 
             stroke="#475569" 
             strokeDasharray="5 5" 
             dot={false}
-            name="Baseline"
+            strokeWidth={1.5}
+            name="Baseline Risk"
             isAnimationActive={false}
           />
           <Line 
@@ -102,17 +121,20 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
             dataKey={dataKey} 
             stroke={color} 
             dot={false} 
-            strokeWidth={2}
+            strokeWidth={2.5}
             name="Digital Twin"
-            isAnimationActive={false}
+            isAnimationActive={animDuration > 0}
+            animationDuration={animDuration}
+            animationEasing="linear"
           />
           
           <Brush 
-            dataKey="Time" 
+            dataKey="Mission_Time_h" 
             height={30} 
             stroke="#334155" 
             fill="#0f172a"
             travellerWidth={10}
+            tickFormatter={(value) => `D${Math.floor(value/24)+1}`}
           />
         </AreaChart>
       </ResponsiveContainer>

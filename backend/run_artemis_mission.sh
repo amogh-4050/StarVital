@@ -1,67 +1,88 @@
 #!/bin/bash
 
-# Get the directory where this script is located
+# Configuration
+MISSION_TYPE=${1:-"baseline"} # 'baseline' or 'shielded'
 BACKEND_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
 PROJECT_ROOT="$(dirname "$BACKEND_DIR")"
-# BioGears is expected to be in the same parent directory as Astronaut-Digital-Twin
 BIOGEARS_DIR="$PROJECT_ROOT/../Biogears-8.2.0-Linux"
 OUTPUT_BASE="$BACKEND_DIR/mission_results"
-SCENARIO_SRC="$PROJECT_ROOT/../Artemis-Lunar-Mission"
+SCENARIO_SRC="$PROJECT_ROOT/Artemis-Lunar-Mission"
 
-mkdir -p "$OUTPUT_BASE"
-
-# Ensure scenarios are in the BioGears Scenarios directory
-# BioGears prepends 'Scenarios/' to the scenario argument
-mkdir -p "$BIOGEARS_DIR/Scenarios/Artemis"
-cp "$SCENARIO_SRC"/*.xml "$BIOGEARS_DIR/Scenarios/Artemis/"
-
-# Navigate to BioGears root directory
-if [ -d "$BIOGEARS_DIR" ]; then
-    cd "$BIOGEARS_DIR"
-else
+# Verify BioGears Directory
+if [ ! -d "$BIOGEARS_DIR" ]; then
     echo "Error: BioGears directory not found at $BIOGEARS_DIR"
     exit 1
 fi
 
+mkdir -p "$OUTPUT_BASE"
+mkdir -p "$BIOGEARS_DIR/Scenarios/Artemis"
+mkdir -p "$BIOGEARS_DIR/States/Artemis"
+
+# Mission Phases (Order is critical for state handover)
+phases=(
+    "Phase1_LEO"
+    "Phase2_OutboundVanAllen"
+    "Phase3_TransLunarCoast"
+    "Phase4_LunarFlyby"
+    "Phase5_TransEarthCoast"
+    "Phase6_InboundVanAllen"
+    "Phase7_Reentry"
+)
+
 echo "========================================================="
-echo "ARTEMIS II LUNAR MISSION SIMULATION RUNNER"
+echo "ARTEMIS II 7-PHASE MISSION RUNNER ($MISSION_TYPE)"
 echo "========================================================="
 
-# Mission Phases (Relative to the 'Scenarios' directory in BioGears root)
-phases=("Artemis/file_1_leo_heo" "Artemis/file_2_van_allen_transit" "Artemis/file_3_lunar_transit" "Artemis/file_4_lunar_flyby" "Artemis/file_5_return_transit")
+PREVIOUS_STATE=""
 
-for phase_rel in "${phases[@]}"; do
-    phase_name=$(basename "$phase_rel")
+for phase in "${phases[@]}"; do
+    scenario_file="${phase}_${MISSION_TYPE}.xml"
+    src_xml="$SCENARIO_SRC/$scenario_file"
+    tmp_xml="$BIOGEARS_DIR/Scenarios/Artemis/$scenario_file"
     
     echo "---------------------------------------------------------"
-    echo "Running Phase: $phase_name"
+    echo "Running Phase: $phase"
     echo "---------------------------------------------------------"
+    
+    if [ ! -f "$src_xml" ]; then
+        echo "Error: Scenario file $src_xml not found."
+        exit 1
+    fi
+
+    # Handle InitialParameters (State Handover)
+    if [ -z "$PREVIOUS_STATE" ]; then
+        # First Phase: Start with standard patient
+        INITIAL_PARAMS="<InitialParameters><PatientFile>StandardMale.xml</PatientFile></InitialParameters>"
+    else
+        # Subsequent Phases: Start from previous state
+        # State path must be relative to BioGears root or absolute. 
+        # SerializeStateData saves relative to 'States/' if specified as 'Artemis/...'
+        INITIAL_PARAMS="<InitialParameters><StateFile>Artemis/${PREVIOUS_STATE}</StateFile></InitialParameters>"
+    fi
+
+    # Create temporary XML with the correct InitialParameters
+    sed "s|__INITIAL_PARAMETERS__|$INITIAL_PARAMS|g" "$src_xml" > "$tmp_xml"
 
     # Run BioGears Scenario
-    # Format: ./bin/bg-scenario scenario <PathRelativeToScenariosFolder>
-    ./bin/bg-scenario scenario "$phase_rel.xml" 2>&1 | tee "$OUTPUT_BASE/$phase_name.log"
+    cd "$BIOGEARS_DIR"
+    ./bin/bg-scenario scenario "Artemis/$scenario_file" 2>&1 | tee "$OUTPUT_BASE/${phase}.log"
     
-    # Locate result file
-    # BioGears saves Results.csv in the same folder as the XML
-    result_file="Scenarios/$phase_rel""Results.csv"
-    
-    if [ -f "$result_file" ]; then
-        echo "Phase complete. Moving results to backend/mission_results/..."
-        mv "$result_file" "$OUTPUT_BASE/${phase_name}_results.csv"
+    # Locate and move result file
+    # BioGears typically saves results as 'Artemis/<ScenarioName>Results.csv' relative to Scenarios/
+    result_name="${phase}_${MISSION_TYPE}Results.csv"
+    if [ -f "Scenarios/Artemis/$result_name" ]; then
+        mv "Scenarios/Artemis/$result_name" "$OUTPUT_BASE/${phase}_results.csv"
+        echo "Phase complete. Results moved."
     else
-        # Fallback: check current dir
-        if [ -f "${phase_name}Results.csv" ]; then
-             mv "${phase_name}Results.csv" "$OUTPUT_BASE/${phase_name}_results.csv"
-        else
-            echo "Error: Result CSV not found for $phase_name."
-        fi
+        echo "Error: Result CSV not found for $phase."
+        exit 1
     fi
+
+    # Update state for next phase
+    PREVIOUS_STATE="${phase}_${MISSION_TYPE}_EndState.xml"
 done
 
 echo "========================================================="
-echo "Mission Simulation Complete."
+echo "7-Phase Mission Simulation Complete."
 echo "Results available in $OUTPUT_BASE"
 echo "========================================================="
-
-cd "$BACKEND_DIR"
-ls -lh "$OUTPUT_BASE"

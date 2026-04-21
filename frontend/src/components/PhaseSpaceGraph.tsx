@@ -45,7 +45,7 @@ export const PhaseSpaceGraph: React.FC<PhaseSpaceGraphProps> = React.memo(({ dat
             tick={{ fontSize: 10 }}
             label={{ value: 'MAP', angle: -90, position: 'left', fill: '#64748b', fontSize: 10 }}
           />
-          <ZAxis type="number" dataKey="Time" range={[20, 100]} />
+          <ZAxis type="number" dataKey="Mission_Time_h" range={[20, 100]} />
           <Tooltip 
             cursor={{ strokeDasharray: '3 3' }} 
             contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', color: '#f8fafc', fontSize: '10px' }}

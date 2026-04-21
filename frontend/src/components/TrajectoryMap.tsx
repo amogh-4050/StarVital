@@ -1,4 +1,4 @@
-import React, { useRef, useMemo, Suspense } from 'react';
+import React, { useRef, useMemo, Suspense, useEffect } from 'react';
 import { useFrame, useLoader } from '@react-three/fiber';
 import { Sphere, OrbitControls, Line, Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -97,15 +97,22 @@ const BowShockTorus = ({ args, innerColor, outerColor, ...props }: any) => {
 interface TrajectoryMapProps {
   phase: string;
   showRadiationField?: boolean;
+  isStarted?: boolean;
 }
 
 // ---------------------------------------------------------------------------
 // Main TrajectoryMap
 // ---------------------------------------------------------------------------
-export const TrajectoryMap: React.FC<TrajectoryMapProps> = ({ phase, showRadiationField = true }) => {
+export const TrajectoryMap: React.FC<TrajectoryMapProps> = ({ phase, showRadiationField = true, isStarted = false }) => {
   const earthRef = useRef<THREE.Mesh>(null);
   const moonRef  = useRef<THREE.Mesh>(null);
   const shipRef  = useRef<THREE.Mesh>(null);
+  const startTime = useRef<number>(performance.now());
+
+  // Reset start time when mission restarts
+  useEffect(() => {
+    if (isStarted) startTime.current = performance.now();
+  }, [isStarted]);
 
   const [earthColor, earthNormal, earthSpecular, moonColor] = useLoader(THREE.TextureLoader, [
     '/textures/earth_atmos.jpg',
@@ -331,9 +338,16 @@ export const TrajectoryMap: React.FC<TrajectoryMapProps> = ({ phase, showRadiati
     if (earthRef.current) earthRef.current.rotation.y += 0.001;
     if (moonRef.current)  moonRef.current.rotation.y  += 0.005;
     if (shipRef.current) {
-      const t = (performance.now() * 0.00006) % 1;
-      const pos = curve.getPointAt(Math.min(t, 0.9999));
-      shipRef.current.position.copy(pos);
+      if (isStarted) {
+        const elapsed = performance.now() - startTime.current;
+        const t = (elapsed * 0.00006) % 1;
+        const pos = curve.getPointAt(Math.min(t, 0.9999));
+        shipRef.current.position.copy(pos);
+      } else {
+        // Hold at T=0 (Launch/LEO start)
+        const pos = curve.getPointAt(0);
+        shipRef.current.position.copy(pos);
+      }
     }
   });
 
