@@ -26,6 +26,7 @@ def load_biogears_data(file_path):
         "CardiacOutput(mL/min)": "CardiacOutput",
         "RespirationRate(1/min)": "RespirationRate",
         "OxygenSaturation": "OxygenSaturation",
+        "Norepinephrine-PlasmaConcentration(ug/L)": "Norepinephrine"
     }
     
     # Filter only existing columns
@@ -40,9 +41,12 @@ def load_biogears_data(file_path):
     if "OxygenSaturation" not in cv_data.columns:
         cv_data["OxygenSaturation"] = 98.5 + np.random.normal(0, 0.1, len(cv_data))
     else:
-        # BioGears reports SpO2 as a fraction (0.0–1.0); convert to percentage (0–100)
         if cv_data["OxygenSaturation"].max() <= 1.0:
             cv_data["OxygenSaturation"] = cv_data["OxygenSaturation"] * 100.0
+
+    if "Norepinephrine" not in cv_data.columns:
+        # Fallback to zero if column missing (should not happen with new scenarios)
+        cv_data["Norepinephrine"] = 0.0
     
     print(f"Successfully loaded {len(cv_data)} records.")
     return cv_data

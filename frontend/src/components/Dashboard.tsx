@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import type { SimulationData } from '../types/simulation';
+import type { SimulationData, MissionEvent, PhaseVerification } from '../types/simulation';
 import { PhysiologyChart } from './PhysiologyChart';
 import { PhaseSpaceGraph } from './PhaseSpaceGraph';
 import { RiskHeatmap } from './RiskHeatmap';
-import { 
-  Activity, Heart, Zap, Shield, Activity as Meds, Play, 
-  BarChart3, Binary, Droplets, Wind, AlertTriangle, 
+import { NutritionPanel } from './NutritionPanel';
+import {
+  Activity, Heart, Zap, Shield, Activity as Meds, Play,
+  BarChart3, Binary, Droplets, Wind, AlertTriangle,
   LayoutDashboard, LineChart, ShieldAlert, Thermometer,
-  ZapOff
+  ZapOff, Apple
 } from 'lucide-react';
 import '../App.css';
 
@@ -16,9 +17,10 @@ import '../App.css';
 // ---------------------------------------------------------
 const Sidebar = ({ activeTab, setActiveTab, status }: any) => {
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'vitals', label: 'Vitals', icon: LineChart },
-    { id: 'risk', label: 'Risk Analysis', icon: ShieldAlert },
+    { id: 'overview',   label: 'Overview',    icon: LayoutDashboard },
+    { id: 'vitals',     label: 'Vitals',       icon: LineChart },
+    { id: 'risk',       label: 'Risk Analysis', icon: ShieldAlert },
+    { id: 'nutrition',  label: 'Nutrition',    icon: Apple },
   ];
 
   return (
@@ -78,30 +80,34 @@ const Sidebar = ({ activeTab, setActiveTab, status }: any) => {
 // ---------------------------------------------------------
 const StatsBar = ({ current }: { current: any }) => {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '1.5rem', padding: '1.75rem', borderBottom: '2px solid #1e293b' }}>
-      <div className="gradient-card" style={{ padding: '1.25rem', borderRadius: '0.75rem' }}>
-        <div style={{ fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Heart Rate</div>
-        <div style={{ fontSize: '2rem', fontWeight: '950', color: current.HR_filtered > 100 ? '#ef4444' : '#f8fafc' }}>{current.HR_filtered.toFixed(0)} <span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 'bold' }}>BPM</span></div>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '1.25rem', padding: '1.5rem', borderBottom: '2px solid #1e293b' }}>
+      <div className="gradient-card" style={{ padding: '1rem', borderRadius: '0.75rem' }}>
+        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Mission Phase</div>
+        <div style={{ fontSize: '1.2rem', fontWeight: '950', color: '#3b82f6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{current.Mission_Phase || 'INITIATING'}</div>
       </div>
-      <div className="gradient-card" style={{ padding: '1.25rem', borderRadius: '0.75rem' }}>
-        <div style={{ fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Blood Pressure</div>
-        <div style={{ fontSize: '2rem', fontWeight: '950' }}>{current.Systolic?.toFixed(0)}/{current.Diastolic?.toFixed(0)}</div>
+      <div className="gradient-card" style={{ padding: '1rem', borderRadius: '0.75rem' }}>
+        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Heart Rate</div>
+        <div style={{ fontSize: '1.8rem', fontWeight: '950', color: current.HR_filtered > 100 ? '#ef4444' : '#f8fafc' }}>{current.HR_filtered.toFixed(0)} <span style={{ fontSize: '0.8rem', color: '#64748b' }}>BPM</span></div>
       </div>
-      <div className="gradient-card" style={{ padding: '1.25rem', borderRadius: '0.75rem' }}>
-        <div style={{ fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Respiration</div>
-        <div style={{ fontSize: '2rem', fontWeight: '950', color: '#34d399' }}>{current.Resp_filtered?.toFixed(1)} <span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 'bold' }}>/m</span></div>
+      <div className="gradient-card" style={{ padding: '1rem', borderRadius: '0.75rem' }}>
+        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Blood Pressure</div>
+        <div style={{ fontSize: '1.8rem', fontWeight: '950' }}>{current.Systolic?.toFixed(0)}/{current.Diastolic?.toFixed(0)}</div>
       </div>
-      <div className="gradient-card" style={{ padding: '1.25rem', borderRadius: '0.75rem' }}>
-        <div style={{ fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>SpO2</div>
-        <div style={{ fontSize: '2rem', fontWeight: '950', color: '#3b82f6' }}>{current.SpO2_filtered?.toFixed(1)}<span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 'bold' }}>%</span></div>
+      <div className="gradient-card" style={{ padding: '1rem', borderRadius: '0.75rem' }}>
+        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Norepinephrine</div>
+        <div style={{ fontSize: '1.8rem', fontWeight: '950', color: '#d946ef' }}>{current.Norepinephrine?.toFixed(2) || '0.00'} <span style={{ fontSize: '0.8rem', color: '#64748b' }}>ug/L</span></div>
       </div>
-      <div className="gradient-card" style={{ padding: '1.25rem', borderRadius: '0.75rem' }}>
-        <div style={{ fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Absorbed Dose</div>
-        <div style={{ fontSize: '2rem', fontWeight: '950', color: current.Absorbed_Dose > 1 ? '#ef4444' : '#3b82f6' }}>{current.Absorbed_Dose.toFixed(3)} <span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 'bold' }}>Sv</span></div>
+      <div className="gradient-card" style={{ padding: '1rem', borderRadius: '0.75rem' }}>
+        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>SpO2</div>
+        <div style={{ fontSize: '1.8rem', fontWeight: '950', color: '#3b82f6' }}>{current.SpO2_filtered?.toFixed(1)}<span style={{ fontSize: '0.8rem', color: '#64748b' }}>%</span></div>
       </div>
-      <div className={`gradient-card ${current.Risk_Level.includes('Red') ? 'status-critical' : ''}`} style={{ padding: '1.25rem', borderRadius: '0.75rem' }}>
-        <div style={{ fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Risk Level</div>
-        <div style={{ fontSize: '1.4rem', fontWeight: '1000', color: current.Risk_Level.includes('Red') ? '#ef4444' : current.Risk_Level.includes('Yellow') ? '#fbbf24' : '#10b981' }}>{current.Risk_Level.toUpperCase()}</div>
+      <div className="gradient-card" style={{ padding: '1rem', borderRadius: '0.75rem' }}>
+        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Absorbed Dose</div>
+        <div style={{ fontSize: '1.8rem', fontWeight: '950', color: current.Absorbed_Dose > 1 ? '#ef4444' : '#3b82f6' }}>{current.Absorbed_Dose.toFixed(3)} <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Sv</span></div>
+      </div>
+      <div className={`gradient-card ${current.Risk_Level.includes('Red') ? 'status-critical' : ''}`} style={{ padding: '1rem', borderRadius: '0.75rem' }}>
+        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '900', marginBottom: '0.4rem' }}>Risk Level</div>
+        <div style={{ fontSize: '1.2rem', fontWeight: '1000', color: current.Risk_Level.includes('Red') ? '#ef4444' : current.Risk_Level.includes('Yellow') ? '#fbbf24' : '#10b981' }}>{current.Risk_Level.toUpperCase()}</div>
       </div>
     </div>
   );
@@ -126,6 +132,10 @@ export const Dashboard: React.FC = () => {
   const [shieldActive, setShieldActive] = useState(false);
   const [medsActive, setMedsActive] = useState(false);
 
+  // Events + Verification
+  const [missionEvents, setMissionEvents] = useState<MissionEvent[]>([]);
+  const [verifications, setVerifications] = useState<PhaseVerification[]>([]);
+
   const current = data[data.length - 1] || {
     Time: 0, HeartRate: 0, MAP: 0, Absorbed_Dose: 0, HR_filtered: 0, MAP_filtered: 0, 
     Resp_filtered: 0, SpO2_filtered: 0, Risk_Level: "Normal",
@@ -138,7 +148,16 @@ export const Dashboard: React.FC = () => {
     newWs.onopen = () => {
       setStatus('connecting');
       setData([]);
-      newWs.send(JSON.stringify({ mode, dose_rate: doseRate, monte_carlo: monteCarlo }));
+      setMissionEvents([]);
+      setVerifications([]);
+      newWs.send(JSON.stringify({
+        mode,
+        dose_rate: doseRate,
+        monte_carlo: monteCarlo,
+        mission_type: medsActive ? 'protected' : 'baseline',
+        shielding_active: shieldActive,
+        meds_active: medsActive,
+      }));
     };
     newWs.onmessage = (event) => {
       try {
@@ -146,6 +165,8 @@ export const Dashboard: React.FC = () => {
         if (msg.type === 'STATUS') {
           setStatus('simulating');
           setEngineMessage(msg.message.replace('_', ' '));
+        } else if (msg.type === 'MISSION_META') {
+          console.log('Mission Meta:', msg.payload);
         } else if (msg.type === 'DATA') {
           setStatus('connected');
           const newDataPoint: SimulationData = msg.payload;
@@ -153,8 +174,45 @@ export const Dashboard: React.FC = () => {
             const updated = [...prev, newDataPoint];
             return updated.length > 500 ? updated.slice(updated.length - 500) : updated;
           });
+        } else if (msg.type === 'DATA_BATCH') {
+          setStatus('connected');
+          setData(prev => {
+            const updated = [...prev, ...msg.payload];
+            return updated.length > 2000 ? updated.slice(updated.length - 2000) : updated;
+          });
+        } else if (msg.type === 'EVENT') {
+          const ev: MissionEvent = {
+            phase:          msg.phase,
+            label:          msg.label,
+            category:       msg.category,
+            detail:         msg.detail,
+            time_frac:      msg.time_frac,
+            mission_time_h: msg.mission_time_h,
+          };
+          setMissionEvents(prev => [...prev, ev]);
+        } else if (msg.type === 'PHASE_VERIFICATION') {
+          setVerifications(prev => {
+            const filtered = prev.filter(v => v.phase !== msg.verification.phase);
+            return [...filtered, msg.verification];
+          });
+        } else if (msg.type === 'PHASE_START') {
+          // Pre-load events from PHASE_START so chart lines appear immediately
+          if (msg.events) {
+            const phaseEvts: MissionEvent[] = (msg.events as any[]).map((e: any) => ({
+              phase:          msg.phase,
+              label:          e.label,
+              category:       e.category,
+              detail:         e.detail,
+              time_frac:      e.time_frac,
+              mission_time_h: 0, // will be updated when EVENT message fires
+            }));
+            setMissionEvents(prev => [
+              ...prev.filter(e => e.phase !== msg.phase),
+              ...phaseEvts,
+            ]);
+          }
         }
-      } catch (err) { console.error('Error:', err); }
+      } catch (err) { console.error('WS error:', err); }
     };
     newWs.onclose = () => { setStatus('idle'); };
     setWs(newWs);
@@ -191,11 +249,11 @@ export const Dashboard: React.FC = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
                 <div className="gradient-card" style={{ padding: '1.5rem', borderRadius: '1.25rem', height: '400px' }}>
                   <h3 style={{ fontSize: '1.1rem', color: '#cbd5e1', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: '900', textTransform: 'uppercase' }}><Heart size={20} color="#ef4444" /> CARDIAC OVERVIEW</h3>
-                  <PhysiologyChart data={data} dataKey="HR_filtered" baselineKey="HeartRate" unit="BPM" color="#ef4444" />
+                  <PhysiologyChart data={data} dataKey="HR_filtered" baselineKey="HeartRate" unit="BPM" color="#ef4444" events={missionEvents} />
                 </div>
                 <div className="gradient-card" style={{ padding: '1.5rem', borderRadius: '1.25rem', height: '400px' }}>
                   <h3 style={{ fontSize: '1.1rem', color: '#cbd5e1', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: '900', textTransform: 'uppercase' }}><Wind size={20} color="#3b82f6" /> RESPIRATORY OVERVIEW</h3>
-                  <PhysiologyChart data={data} dataKey="Resp_filtered" baselineKey="Resp_filtered" unit="/m" color="#3b82f6" />
+                  <PhysiologyChart data={data} dataKey="Resp_filtered" baselineKey="Resp_filtered" unit="/m" color="#3b82f6" events={missionEvents} />
                 </div>
               </div>
 
@@ -225,35 +283,106 @@ export const Dashboard: React.FC = () => {
                         onClick={toggleMeds} 
                         style={{ width: '100%', padding: '1rem', border: 'none', background: medsActive ? '#10b981' : 'transparent', color: medsActive ? 'white' : '#10b981', fontSize: '1.1rem', fontWeight: '1000', cursor: 'pointer', transition: 'all 0.2s' }}
                       >
-                        {medsActive ? '💊 MEDS INFUSING' : 'ADMINISTER MEDS'}
+                        {medsActive ? '💊 INTERVENTION ENABLED' : 'ENABLE INTERVENTION'}
                       </button>
                       <div style={{ padding: '0.6rem', fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center', background: '#02061766', fontWeight: '800' }}>
-                        {medsActive ? 'STABILIZING STRESS' : 'ARS RADIOPROTECTANT'}
+                        {medsActive ? 'NATIVE BIOGEARS PHARMACOLOGY' : 'ARS COUNTERMEASURES'}
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <div className="gradient-card" style={{ padding: '1.75rem', borderRadius: '1.25rem' }}>
-                  <h3 style={{ fontSize: '1.1rem', color: '#cbd5e1', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: '900', textTransform: 'uppercase' }}><Play size={20} color="#10b981" /> MISSION CONTROL</h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                    <div style={{ display: 'flex', gap: '0.75rem' }}>
-                      <button onClick={() => setMode('replay')} style={{ flex: 1, padding: '0.8rem', borderRadius: '0.5rem', border: '2px solid #334155', background: mode === 'replay' ? '#3b82f6' : 'transparent', color: 'white', fontSize: '1rem', cursor: 'pointer', fontWeight: '900' }}>REPLAY</button>
-                      <button onClick={() => setMode('live')} style={{ flex: 1, padding: '0.8rem', borderRadius: '0.5rem', border: '2px solid #334155', background: mode === 'live' ? '#ef4444' : 'transparent', color: 'white', fontSize: '1rem', cursor: 'pointer', fontWeight: '900' }}>LIVE</button>
+                  <h3 style={{ fontSize: '1.1rem', color: '#cbd5e1', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: '900', textTransform: 'uppercase' }}><Meds size={20} color="#d946ef" /> PHARMACOLOGY</h3>
+                  <PhysiologyChart data={data} dataKey="Norepinephrine" baselineKey="Norepinephrine" unit="ug/L" color="#d946ef" />
+                </div>
+
+                <div className="gradient-card" style={{ padding: '1.75rem', borderRadius: '1.25rem' }}>
+                  <h3 style={{ fontSize: '1.1rem', color: '#cbd5e1', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: '900', textTransform: 'uppercase' }}><Shield size={20} color="#3b82f6" /> CABIN STATUS</h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', background: '#02061766', borderRadius: '0.5rem', border: '1px solid #334155' }}>
+                      <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: '800' }}>PRESSURE</span>
+                      <span style={{ fontSize: '0.9rem', color: '#f8fafc', fontWeight: '900' }}>10.2 PSI</span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', background: '#02061766', borderRadius: '0.5rem', border: '2px solid #334155' }}>
-                      <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: '1000' }}>MONTE CARLO</span>
-                      <button 
-                        onClick={() => setMonteCarlo(!monteCarlo)} 
-                        style={{ padding: '0.4rem 1rem', borderRadius: '0.4rem', border: 'none', background: monteCarlo ? '#10b981' : '#334155', color: 'white', fontSize: '0.85rem', cursor: 'pointer', fontWeight: '1000' }}
-                      >
-                        {monteCarlo ? 'ENABLED' : 'DISABLED'}
-                      </button>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', background: '#02061766', borderRadius: '0.5rem', border: '1px solid #334155' }}>
+                      <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: '800' }}>O2 FRACTION</span>
+                      <span style={{ fontSize: '0.9rem', color: '#34d399', fontWeight: '900' }}>30%</span>
                     </div>
-                    <button onClick={startMission} disabled={status === 'simulating'} style={{ padding: '1rem', borderRadius: '0.75rem', background: '#ef4444', border: 'none', color: 'white', fontWeight: '1000', cursor: 'pointer', fontSize: '1.1rem', letterSpacing: '0.05em' }}>
-                      {status === 'simulating' ? 'ENGINE RUNNING...' : 'START MISSION'}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', background: '#02061766', borderRadius: '0.5rem', border: '1px solid #334155' }}>
+                      <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: '800' }}>CO2 LEVELS</span>
+                      <span style={{ fontSize: '0.9rem', color: '#f8fafc', fontWeight: '900' }}>NOMINAL</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Event Log */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                <div className="gradient-card" style={{ padding: '1.5rem', borderRadius: '1.25rem', maxHeight: '340px', overflowY: 'auto' }}>
+                  <h3 style={{ fontSize: '1rem', color: '#cbd5e1', marginBottom: '1rem', fontWeight: '900', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Zap size={18} color="#fbbf24" /> MISSION EVENT LOG
+                  </h3>
+                  {missionEvents.length === 0 ? (
+                    <div style={{ color: '#475569', fontSize: '0.85rem', fontStyle: 'italic' }}>No events yet — start mission</div>
+                  ) : (
+                    [...missionEvents].reverse().map((ev, i) => {
+                      const col = ev.category === 'insult' ? '#f87171' : ev.category === 'intervention' ? '#34d399' : '#60a5fa';
+                      const icon = ev.category === 'insult' ? '⚠' : ev.category === 'intervention' ? '💊' : '▶';
+                      return (
+                        <div key={i} style={{ padding: '0.6rem 0.75rem', marginBottom: '0.5rem', borderRadius: '0.5rem', borderLeft: `3px solid ${col}`, background: '#0f172a88', fontSize: '0.78rem' }}>
+                          <div style={{ color: col, fontWeight: '900', marginBottom: '0.2rem' }}>{icon} {ev.label}</div>
+                          <div style={{ color: '#64748b', fontSize: '0.7rem' }}>{ev.phase} · {ev.detail}</div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Phase Verification */}
+                <div className="gradient-card" style={{ padding: '1.5rem', borderRadius: '1.25rem', maxHeight: '340px', overflowY: 'auto' }}>
+                  <h3 style={{ fontSize: '1rem', color: '#cbd5e1', marginBottom: '1rem', fontWeight: '900', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Shield size={18} color="#10b981" /> PHASE VERIFICATION
+                  </h3>
+                  {verifications.length === 0 ? (
+                    <div style={{ color: '#475569', fontSize: '0.85rem', fontStyle: 'italic' }}>No phases completed yet</div>
+                  ) : (
+                    verifications.map((v, i) => (
+                      <div key={i} style={{ marginBottom: '0.75rem', padding: '0.75rem', borderRadius: '0.5rem', border: `1px solid ${v.passed ? '#10b981' : '#ef4444'}`, background: '#0f172a88' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                          <span style={{ fontSize: '0.75rem', fontWeight: '900', color: '#cbd5e1' }}>{v.phase}</span>
+                          <span style={{ fontSize: '0.75rem', fontWeight: '900', color: v.passed ? '#10b981' : '#ef4444' }}>{v.passed ? 'PASS ✓' : 'FAIL ✗'}</span>
+                        </div>
+                        {v.criteria.map((c, j) => (
+                          <div key={j} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: c.passed ? '#94a3b8' : '#fca5a5', marginBottom: '0.15rem' }}>
+                            <span>{c.label}</span>
+                            <span style={{ color: c.passed ? '#34d399' : '#f87171' }}>{c.value} {c.op} {c.threshold}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="gradient-card" style={{ padding: '1.75rem', borderRadius: '1.25rem' }}>
+                <h3 style={{ fontSize: '1.1rem', color: '#cbd5e1', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: '900', textTransform: 'uppercase' }}><Play size={20} color="#10b981" /> MISSION CONTROL</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                  <div style={{ display: 'flex', gap: '0.75rem' }}>
+                    <button onClick={() => setMode('replay')} style={{ flex: 1, padding: '0.8rem', borderRadius: '0.5rem', border: '2px solid #334155', background: mode === 'replay' ? '#3b82f6' : 'transparent', color: 'white', fontSize: '1rem', cursor: 'pointer', fontWeight: '900' }}>REPLAY</button>
+                    <button onClick={() => setMode('live')} style={{ flex: 1, padding: '0.8rem', borderRadius: '0.5rem', border: '2px solid #334155', background: mode === 'live' ? '#ef4444' : 'transparent', color: 'white', fontSize: '1rem', cursor: 'pointer', fontWeight: '900' }}>LIVE</button>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', background: '#02061766', borderRadius: '0.5rem', border: '2px solid #334155' }}>
+                    <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: '1000' }}>MONTE CARLO</span>
+                    <button 
+                      onClick={() => setMonteCarlo(!monteCarlo)} 
+                      style={{ padding: '0.4rem 1rem', borderRadius: '0.4rem', border: 'none', background: monteCarlo ? '#10b981' : '#334155', color: 'white', fontSize: '0.85rem', cursor: 'pointer', fontWeight: '1000' }}
+                    >
+                      {monteCarlo ? 'ENABLED' : 'DISABLED'}
                     </button>
                   </div>
+                  <button onClick={startMission} disabled={status === 'simulating'} style={{ padding: '1rem', borderRadius: '0.75rem', background: '#ef4444', border: 'none', color: 'white', fontWeight: '1000', cursor: 'pointer', fontSize: '1.1rem', letterSpacing: '0.05em' }}>
+                    {status === 'simulating' ? 'ENGINE RUNNING...' : 'START MISSION'}
+                  </button>
                 </div>
               </div>
             </div>
@@ -280,6 +409,10 @@ export const Dashboard: React.FC = () => {
                   <h3 style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '1rem' }}>OXYGEN SATURATION (SpO2 %)</h3>
                   <PhysiologyChart data={data} dataKey="SpO2_filtered" unit="%" color="#fbbf24" />
                 </div>
+                <div className="gradient-card" style={{ padding: '1.25rem', borderRadius: '1rem', height: '350px' }}>
+                  <h3 style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '1rem' }}>NOREPINEPHRINE (ug/L)</h3>
+                  <PhysiologyChart data={data} dataKey="Norepinephrine" unit="ug/L" color="#d946ef" />
+                </div>
               </div>
             </div>
           )}
@@ -295,6 +428,10 @@ export const Dashboard: React.FC = () => {
                 <RiskHeatmap data={data} dataLength={data.length} />
               </div>
             </div>
+          )}
+
+          {activeTab === 'nutrition' && (
+            <NutritionPanel data={data} />
           )}
         </main>
       </div>

@@ -38,6 +38,8 @@ dist-ssr/
 
 # Simulation Data and Logs
 backend/biogears_run.log
+backend/mission_results/
+backend/*.log
 backend/simulation_results.csv
 backend/cardiovascular_digital_twin_output.png
 frontend/src/assets/simulation_data.json

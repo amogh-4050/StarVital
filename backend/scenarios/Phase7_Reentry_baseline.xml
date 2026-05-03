@@ -1,37 +1,135 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
-<Scenario xmlns="uri:/mil/tatrc/physiology/datamodel" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" contentVersion="Biogears_8.2.0" xsi:schemaLocation="uri:/mil/tatrc/physiology/datamodel BioGearsDataModel.xsd">
-    <Name>Artemis II Phase7_Reentry (baseline)</Name>
-    <Description>Artemis II 7-Phase Mission: Phase7_Reentry with Baseline radiation profile. Reentry and Splashdown (~1h). 4g deceleration, plasma blackout.</Description>
+<?xml version="1.0" encoding="UTF-8"?>
+<Scenario xmlns="uri:/mil/tatrc/physiology/datamodel" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" contentVersion="BioGears_6.3.0-beta" xsi:schemaLocation="">
+    <Name>Artemis II Phase 7 — Reentry and Splashdown (Baseline)</Name>
+    <Description>Actual: CM Sep Apr-10 23:33, Entry Interface Apr-10 23:53, Splashdown Apr-11 00:07 UTC (~14min EI→splash). Sim 1h includes pre-entry prep. Sustained 4g deceleration; maximally deconditioned crew. BASELINE: No countermeasures.</Description>
 
     __INITIAL_PARAMETERS__
 
-    <DataRequests SamplesPerSecond="1">
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="HeartRate" Unit="1/min"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="MeanArterialPressure" Unit="mmHg"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="RespirationRate" Unit="1/min"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="OxygenSaturation" Unit=""/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="SystolicArterialPressure" Unit="mmHg"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="DiastolicArterialPressure" Unit="mmHg"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="BloodVolume" Unit="mL"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="CardiacOutput" Unit="mL/min"/>
-    </DataRequests>
+    <DataRequests SamplesPerSecond="1.0">
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="HeartRate"                    Unit="1/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="MeanArterialPressure"         Unit="mmHg"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="SystolicArterialPressure"     Unit="mmHg"     Precision="0"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="DiastolicArterialPressure"    Unit="mmHg"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="CardiacOutput"                Unit="mL/min"   Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="BloodVolume"                  Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="HeartStrokeVolume"            Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="RespirationRate"              Unit="1/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="OxygenSaturation"             Unit="unitless" Precision="3"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TidalVolume"                  Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TotalAlveolarVentilation"     Unit="L/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="CoreTemperature"              Unit="degC"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="OxygenConsumptionRate"        Unit="mL/min"   Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TotalMetabolicRate"           Unit="W"        Precision="1"/>
+    <DataRequest xsi:type="SubstanceDataRequestData"  Substance="Epinephrine"    Name="BloodConcentration"  Unit="ug/L" Precision="6"/>
+    <DataRequest xsi:type="SubstanceDataRequestData"  Substance="Norepinephrine" Name="PlasmaConcentration" Unit="ug/L" Precision="6"/>
+    <DataRequest xsi:type="LiquidCompartmentDataRequestData" Compartment="Aorta" Substance="Norepinephrine" Name="Concentration" Unit="ug/L" Precision="4"/>
+</DataRequests>
 
     <Actions>
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="30" unit="s"/>
+</Action>
+
         <Action xsi:type="RadiationAbsorbedDoseData">
-            <RadiationDose value="0.00005000" unit="J/kg"/>
-        </Action>
+    <RadiationDose value="0.0005000000" unit="J/kg"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.15"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.5"/>
+</Action>
+
         <Action xsi:type="AdvanceTimeData">
-            <Time value="15" unit="min"/>
-        </Action>
+    <Time value="10" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.5"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.7"/>
+</Action>
+
         <Action xsi:type="AdvanceTimeData">
-            <Time value="15" unit="min"/>
-        </Action>
+    <Time value="6" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.35"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.5"/>
+</Action>
+
         <Action xsi:type="AdvanceTimeData">
-            <Time value="15" unit="min"/>
-        </Action>
+    <Time value="8" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.4"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.4"/>
+</Action>
+
         <Action xsi:type="AdvanceTimeData">
-            <Time value="15" unit="min"/>
-        </Action>
-        <Action xsi:type="SerializeStateData" Type="Save" Filename="Artemis/Phase7_Reentry_baseline_EndState.xml"/>
+    <Time value="2" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.2"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.2"/>
+</Action>
+
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="10" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.1"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.0"/>
+</Action>
+
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="14" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.0"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="10" unit="min"/>
+</Action>
+
+        <Action xsi:type="SerializeStateData" Type="Save">
+    <Filename>Artemis/Phase7_Reentry_baseline_EndState.xml</Filename>
+</Action>
     </Actions>
 </Scenario>

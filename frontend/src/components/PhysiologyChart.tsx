@@ -1,7 +1,13 @@
 import React, { useMemo } from 'react';
-import { Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, Brush } from 'recharts';
-import type { SimulationData } from '../types/simulation';
+import { Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, Brush, ReferenceLine } from 'recharts';
+import type { SimulationData, MissionEvent } from '../types/simulation';
 import { ZoomIn } from 'lucide-react';
+
+const EVENT_COLORS: Record<string, string> = {
+  action:       '#60a5fa', // blue
+  insult:       '#f87171', // red
+  intervention: '#34d399', // green
+};
 
 interface ChartProps {
   data: SimulationData[];
@@ -9,10 +15,11 @@ interface ChartProps {
   baselineKey: string;
   unit: string;
   color: string;
-  animDuration?: number; // ms, 0 = no animation (default for fast streams)
+  animDuration?: number;
+  events?: MissionEvent[];
 }
 
-export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey, baselineKey, unit, color, animDuration = 0 }) => {
+export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey, baselineKey, unit, color, animDuration = 0, events = [] }) => {
   const [isMounted, setIsMounted] = React.useState(false);
   React.useEffect(() => { setIsMounted(true); }, []);
   const upperKey = dataKey.replace('_filtered', '_upper');
@@ -128,10 +135,26 @@ export const PhysiologyChart: React.FC<ChartProps> = React.memo(({ data, dataKey
             animationEasing="linear"
           />
           
-          <Brush 
-            dataKey="Mission_Time_h" 
-            height={30} 
-            stroke="#334155" 
+          {events.map((ev, i) => (
+            <ReferenceLine
+              key={i}
+              x={ev.mission_time_h}
+              stroke={EVENT_COLORS[ev.category] ?? '#94a3b8'}
+              strokeDasharray="4 3"
+              strokeWidth={1.5}
+              label={{
+                value: ev.category === 'insult' ? '⚠' : ev.category === 'intervention' ? '💊' : '▶',
+                position: 'top',
+                fill: EVENT_COLORS[ev.category] ?? '#94a3b8',
+                fontSize: 11,
+              }}
+            />
+          ))}
+
+          <Brush
+            dataKey="Mission_Time_h"
+            height={30}
+            stroke="#334155"
             fill="#0f172a"
             travellerWidth={10}
             tickFormatter={(value) => `D${Math.floor(value/24)+1}`}

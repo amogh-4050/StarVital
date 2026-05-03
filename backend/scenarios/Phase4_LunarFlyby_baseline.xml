@@ -1,37 +1,97 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
-<Scenario xmlns="uri:/mil/tatrc/physiology/datamodel" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" contentVersion="Biogears_8.2.0" xsi:schemaLocation="uri:/mil/tatrc/physiology/datamodel BioGearsDataModel.xsd">
-    <Name>Artemis II Phase4_LunarFlyby (baseline)</Name>
-    <Description>Artemis II 7-Phase Mission: Phase4_LunarFlyby with Baseline radiation profile. Lunar Flyby (~7h). Closest lunar approach, crew activity.</Description>
+<?xml version="1.0" encoding="UTF-8"?>
+<Scenario xmlns="uri:/mil/tatrc/physiology/datamodel" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" contentVersion="BioGears_6.3.0-beta" xsi:schemaLocation="">
+    <Name>Artemis II Phase 4 — Lunar Flyby (Baseline)</Name>
+    <Description>Actual: 34.7h (Lunar SOI In Apr-06 05:39 → SOI Out Apr-07 16:23 UTC). Closest approach: 8,282 km at Apr-06 23:01 UTC. Max Earth distance: 413,146 km. Sim compressed to 2h: navigation stress + flyby events. GCR 0.72 mGy. BASELINE: No countermeasures.</Description>
 
     __INITIAL_PARAMETERS__
 
-    <DataRequests SamplesPerSecond="1">
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="HeartRate" Unit="1/min"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="MeanArterialPressure" Unit="mmHg"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="RespirationRate" Unit="1/min"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="OxygenSaturation" Unit=""/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="SystolicArterialPressure" Unit="mmHg"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="DiastolicArterialPressure" Unit="mmHg"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="BloodVolume" Unit="mL"/>
-        <DataRequest xsi:type="PhysiologyDataRequestData" Name="CardiacOutput" Unit="mL/min"/>
-    </DataRequests>
+    <DataRequests SamplesPerSecond="1.0">
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="HeartRate"                    Unit="1/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="MeanArterialPressure"         Unit="mmHg"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="SystolicArterialPressure"     Unit="mmHg"     Precision="0"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="DiastolicArterialPressure"    Unit="mmHg"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="CardiacOutput"                Unit="mL/min"   Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="BloodVolume"                  Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="HeartStrokeVolume"            Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="RespirationRate"              Unit="1/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="OxygenSaturation"             Unit="unitless" Precision="3"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TidalVolume"                  Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TotalAlveolarVentilation"     Unit="L/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="CoreTemperature"              Unit="degC"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="OxygenConsumptionRate"        Unit="mL/min"   Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TotalMetabolicRate"           Unit="W"        Precision="1"/>
+    <DataRequest xsi:type="SubstanceDataRequestData"  Substance="Epinephrine"    Name="BloodConcentration"  Unit="ug/L" Precision="6"/>
+    <DataRequest xsi:type="SubstanceDataRequestData"  Substance="Norepinephrine" Name="PlasmaConcentration" Unit="ug/L" Precision="6"/>
+    <DataRequest xsi:type="LiquidCompartmentDataRequestData" Compartment="Aorta" Substance="Norepinephrine" Name="Concentration" Unit="ug/L" Precision="4"/>
+</DataRequests>
 
     <Actions>
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="30" unit="s"/>
+</Action>
+
         <Action xsi:type="RadiationAbsorbedDoseData">
-            <RadiationDose value="0.00440000" unit="J/kg"/>
-        </Action>
+    <RadiationDose value="0.0007200000" unit="J/kg"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.15"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.4"/>
+</Action>
+
         <Action xsi:type="AdvanceTimeData">
-            <Time value="105" unit="min"/>
-        </Action>
+    <Time value="30" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.2"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.5"/>
+</Action>
+
         <Action xsi:type="AdvanceTimeData">
-            <Time value="105" unit="min"/>
-        </Action>
+    <Time value="30" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.1"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.2"/>
+</Action>
+
         <Action xsi:type="AdvanceTimeData">
-            <Time value="105" unit="min"/>
-        </Action>
+    <Time value="30" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.05"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.0"/>
+</Action>
+
         <Action xsi:type="AdvanceTimeData">
-            <Time value="105" unit="min"/>
-        </Action>
-        <Action xsi:type="SerializeStateData" Type="Save" Filename="Artemis/Phase4_LunarFlyby_baseline_EndState.xml"/>
+    <Time value="30" unit="min"/>
+</Action>
+
+        <Action xsi:type="SerializeStateData" Type="Save">
+    <Filename>Artemis/Phase4_LunarFlyby_baseline_EndState.xml</Filename>
+</Action>
     </Actions>
 </Scenario>

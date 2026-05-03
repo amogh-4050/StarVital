@@ -98,12 +98,13 @@ interface TrajectoryMapProps {
   phase: string;
   showRadiationField?: boolean;
   isStarted?: boolean;
+  selectedPhaseIndex?: number | null;
 }
 
 // ---------------------------------------------------------------------------
 // Main TrajectoryMap
 // ---------------------------------------------------------------------------
-export const TrajectoryMap: React.FC<TrajectoryMapProps> = ({ phase, showRadiationField = true, isStarted = false }) => {
+export const TrajectoryMap: React.FC<TrajectoryMapProps> = ({ phase, showRadiationField = true, isStarted = false, selectedPhaseIndex = null }) => {
   const earthRef = useRef<THREE.Mesh>(null);
   const moonRef  = useRef<THREE.Mesh>(null);
   const shipRef  = useRef<THREE.Mesh>(null);
@@ -333,6 +334,25 @@ export const TrajectoryMap: React.FC<TrajectoryMapProps> = ({ phase, showRadiati
     };
   }, [points]);
 
+  // Slice points for highlight
+  const highlightPts = useMemo(() => {
+    if (selectedPhaseIndex === undefined || selectedPhaseIndex === null) return [];
+    // Approximate t-ranges for the 7 visual phases (0 to 1) 
+    const segments = [
+      [0.000, 0.430], // LEO
+      [0.430, 0.650], // VAN ALLEN OUT
+      [0.650, 0.750], // TRANS-LUNAR
+      [0.750, 0.880], // LUNAR FLYBY
+      [0.880, 0.960], // TRANS-EARTH
+      [0.960, 0.980], // VAN ALLEN IN
+      [0.980, 1.000]  // RE-ENTRY
+    ];
+    const [startRatio, endRatio] = segments[selectedPhaseIndex] || [0,0];
+    const startIdx = Math.floor(startRatio * points.length);
+    const endIdx = Math.floor(endRatio * points.length);
+    return points.slice(Math.max(0, startIdx), Math.min(points.length, endIdx));
+  }, [points, selectedPhaseIndex]);
+
   // Ship animation
   useFrame(() => {
     if (earthRef.current) earthRef.current.rotation.y += 0.001;
@@ -389,6 +409,11 @@ export const TrajectoryMap: React.FC<TrajectoryMapProps> = ({ phase, showRadiati
       {/* Inner belt zone */}
       {innerPts.length > 1 && (
         <Line points={innerPts} color="#f97316" lineWidth={4.5} transparent opacity={1.0} />
+      )}
+      
+      {/* Highlight Phase */}
+      {highlightPts.length > 1 && (
+        <Line points={highlightPts} color="#eab308" lineWidth={12} transparent opacity={0.8} />
       )}
 
       {/* == BELT CROSSING MARKERS ========================================== */}

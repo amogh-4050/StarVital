@@ -8,6 +8,7 @@ import { RiskHeatmap } from './RiskHeatmap';
 import { TrajectoryMap } from './TrajectoryMap';
 import { CockpitScene } from './CockpitScene';
 import { DoseRateLegend } from './DoseRateLegend';
+import { NutritionPanel } from './NutritionPanel';
 import {
   Heart, Wind, Activity as Meds, Shield, AlertTriangle, Activity, Database,
 } from 'lucide-react';
@@ -159,6 +160,9 @@ export const CockpitHUD: React.FC = () => {
 
   // UI state
   const [activeView, setActiveView]               = useState<'COCKPIT' | 'TRAJECTORY' | 'VITALS'>('COCKPIT');
+  const [selectedPhaseIndex, setSelectedPhaseIndex] = useState<number | null>(null);
+  const [showTimeline, setShowTimeline]           = useState<boolean>(true);
+  const [expandedChart, setExpandedChart]         = useState<'HR_filtered' | 'MAP_filtered' | 'Norepinephrine'>('HR_filtered');
   const [showRadiationField, setShowRadiationField] = useState(true);
   const [shieldActive, setShieldActive]           = useState(false);
   const [medsActive, setMedsActive]               = useState(false);
@@ -279,7 +283,7 @@ export const CockpitHUD: React.FC = () => {
 
   const isCritical  = current.Risk_Level?.includes('Red') ?? false;
   const isWarning   = current.Risk_Level?.includes('Yellow') ?? false;
-  const isVanAllen  = current.Mission_Phase?.toUpperCase().includes('VAN ALLEN') ?? false;
+  const isVanAllen  = (current.Mission_Phase || '').toUpperCase().includes('VAN ALLEN');
   const dose_mSv    = current.Absorbed_Dose * 1000;
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -312,6 +316,7 @@ export const CockpitHUD: React.FC = () => {
               phase={current.Mission_Phase || 'IDLE'}
               showRadiationField={showRadiationField}
               isStarted={status === 'simulating' || status === 'connected'}
+              selectedPhaseIndex={selectedPhaseIndex}
             />
           )}
         </Canvas>
@@ -361,19 +366,14 @@ export const CockpitHUD: React.FC = () => {
           display: 'flex', flexDirection: 'column', gap: '0.8rem',
           overflowY: 'auto', paddingRight: '10px'
         }}>
-          {/* Top row: High-visibility metrics */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '0.5rem' }}>
-            <VitalsStatCard label="HEART RATE" value={current.HR_filtered.toFixed(0)} unit="BPM" color="#ef4444" trend={data} dataKey="HR_filtered" />
-            <VitalsStatCard label="BLOOD PRESSURE" value={`${current.Systolic?.toFixed(0)}/${current.Diastolic?.toFixed(0)}`} unit="mmHg" color="#a78bfa" />
-            <VitalsStatCard label="BLOOD VOLUME" value={(current.BloodVolume || 0).toFixed(0)} unit="mL" color="#60a5fa" />
-            <VitalsStatCard label="CUMULATIVE DOSE" value={(current.Absorbed_Dose * 1000).toFixed(2)} unit="mSv" color="#f59e0b" />
-          </div>
-
-          {/* Chart view mode toggle */}
           {(() => {
-            const chartData = chartViewMode === 'mission' ? allData : data;
+            const chartData = chartViewMode === 'mission' 
+              ? allData 
+              : (selectedPhaseIndex !== null ? allData.filter(d => d.Phase_Index === selectedPhaseIndex) : data);
             return (
               <>
+
+                {/* Chart view mode toggle */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '-0.2rem' }}>
                   <div style={{ display: 'flex', gap: '4px', background: '#0f172a', padding: '3px', borderRadius: '0.5rem', border: '1px solid #1e293b' }}>
                     <button
@@ -401,14 +401,36 @@ export const CockpitHUD: React.FC = () => {
                   )}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', minHeight: '300px' }}>
-                  <div style={{ background: 'rgba(2,6,23,0.8)', padding: '1rem', borderRadius: '1rem', border: '1px solid #1e293b', display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ color: '#94a3b8', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '0.5rem', letterSpacing: '1px' }}>HEART RATE (BPM) — {chartViewMode === 'mission' ? 'FULL MISSION' : 'CURRENT PHASE'}</div>
-                    <div style={{ flex: 1, minHeight: '150px' }}><PhysiologyChart data={chartData} dataKey="HR_filtered" baselineKey="HeartRate" unit="BPM" color="#ef4444" animDuration={chartViewMode === 'phase' ? animDurationMs : 0} /></div>
+                <div style={{ background: 'rgba(2,6,23,0.8)', padding: '1rem', borderRadius: '1rem', border: '1px solid #1e293b', display: 'flex', flexDirection: 'column', minHeight: '350px' }}>
+                  
+                  {/* Dynamic Chart Tabs */}
+                  <div style={{ display: 'flex', gap: '8px', marginBottom: '1rem', borderBottom: '1px solid #1e293b', paddingBottom: '0.5rem' }}>
+                    <button onClick={() => setExpandedChart('HR_filtered')} style={{ background: expandedChart === 'HR_filtered' ? '#ef4444' : 'transparent', color: expandedChart === 'HR_filtered' ? '#fff' : '#94a3b8', border: 'none', padding: '0.5rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.75rem', transition: 'all 0.2s' }}>
+                      ❤️ HEART RATE
+                    </button>
+                    <button onClick={() => setExpandedChart('MAP_filtered')} style={{ background: expandedChart === 'MAP_filtered' ? '#a78bfa' : 'transparent', color: expandedChart === 'MAP_filtered' ? '#fff' : '#94a3b8', border: 'none', padding: '0.5rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.75rem', transition: 'all 0.2s' }}>
+                      🩸 BLOOD PRESSURE
+                    </button>
+                    <button onClick={() => setExpandedChart('Norepinephrine')} style={{ background: expandedChart === 'Norepinephrine' ? '#d946ef' : 'transparent', color: expandedChart === 'Norepinephrine' ? '#fff' : '#94a3b8', border: 'none', padding: '0.5rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.75rem', transition: 'all 0.2s' }}>
+                      💊 NOREPINEPHRINE
+                    </button>
+                    
+                    <div style={{ marginLeft: 'auto', alignSelf: 'center', color: '#64748b', fontSize: '0.7rem', fontWeight: 600, letterSpacing: '1px' }}>
+                      {chartViewMode === 'mission' ? 'MISSION PORTFOLIO VIEW' : 'PHASE VIEW'}
+                    </div>
                   </div>
-                  <div style={{ background: 'rgba(2,6,23,0.8)', padding: '1rem', borderRadius: '1rem', border: '1px solid #1e293b', display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ color: '#94a3b8', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '0.5rem', letterSpacing: '1px' }}>BLOOD PRESSURE (mmHg) — {chartViewMode === 'mission' ? 'FULL MISSION' : 'CURRENT PHASE'}</div>
-                    <div style={{ flex: 1, minHeight: '150px' }}><PhysiologyChart data={chartData} dataKey="MAP_filtered" baselineKey="MAP" unit="mmHg" color="#a78bfa" animDuration={chartViewMode === 'phase' ? animDurationMs : 0} /></div>
+
+                  {/* Render only the selected chart large and cleanly */}
+                  <div style={{ flex: 1, minHeight: '200px' }}>
+                    {expandedChart === 'HR_filtered' && (
+                      <PhysiologyChart data={chartData} dataKey="HR_filtered" baselineKey="HeartRate" unit="BPM" color="#ef4444" animDuration={chartViewMode === 'phase' ? animDurationMs : 0} />
+                    )}
+                    {expandedChart === 'MAP_filtered' && (
+                      <PhysiologyChart data={chartData} dataKey="MAP_filtered" baselineKey="MAP" unit="mmHg" color="#a78bfa" animDuration={chartViewMode === 'phase' ? animDurationMs : 0} />
+                    )}
+                    {expandedChart === 'Norepinephrine' && (
+                      <PhysiologyChart data={chartData} dataKey="Norepinephrine" baselineKey="Norepinephrine" unit="ug/L" color="#d946ef" animDuration={chartViewMode === 'phase' ? animDurationMs : 0} />
+                    )}
                   </div>
                 </div>
                 
@@ -420,6 +442,14 @@ export const CockpitHUD: React.FC = () => {
                     <div style={{ color: '#94a3b8', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '0.5rem', letterSpacing: '1px' }}>PHYSIOLOGICAL ATTRACTOR (HR vs MAP)</div>
                     <div style={{ height: '180px' }}><PhaseSpaceGraph data={chartData} /></div>
                   </div>
+                </div>
+
+                {/* ── Nutrition (scroll down to see) ──────────────────────── */}
+                <div style={{ background: 'rgba(2,6,23,0.8)', padding: '1rem', borderRadius: '1rem', border: '1px solid #1e293b' }}>
+                  <div style={{ color: '#94a3b8', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '1rem', letterSpacing: '1px' }}>
+                    🥗 CREW NUTRITION &amp; HYDRATION
+                  </div>
+                  <NutritionPanel data={allData} />
                 </div>
               </>
             );
@@ -444,18 +474,53 @@ export const CockpitHUD: React.FC = () => {
       )}
 
       {/* ── Mission Progress Timeline (Always present at top) ───────────── */}
-      <div style={{ position: 'absolute', top: '5.5rem', left: '2rem', right: '2rem', zIndex: 90, display: 'flex', gap: '4px' }}>
-        {['LEO', 'VAN ALLEN OUT', 'TRANS-LUNAR', 'LUNAR FLYBY', 'TRANS-EARTH', 'VAN ALLEN IN', 'RE-ENTRY'].map((p, idx) => {
-          const isPhaseActive = currentPhase.toUpperCase().includes(p.replace(' ', '')) || current.Mission_Phase?.toUpperCase().includes(p);
-          return (
-            <div key={p} style={{
-              flex: 1, height: '4px', background: isPhaseActive ? '#38bdf8' : '#1e293b',
-              borderRadius: '2px', transition: 'all 0.5s',
-              boxShadow: isPhaseActive ? '0 0 10px #38bdf8' : 'none'
-            }} />
-          );
-        })}
-      </div>
+      <button 
+        onClick={() => setShowTimeline(!showTimeline)}
+        style={{
+          position: 'absolute', top: '4.2rem', right: '2rem', zIndex: 95,
+          background: 'transparent', border: '1px solid #334155', borderRadius: '4px',
+          color: '#94a3b8', padding: '0.2rem 0.6rem', cursor: 'pointer',
+          fontSize: '0.55rem', fontWeight: 800, letterSpacing: '1px',
+          transition: 'all 0.2s'
+        }}
+      >
+        {showTimeline ? 'HIDE TIMELINE' : 'SHOW TIMELINE'}
+      </button>
+
+      {showTimeline && (
+        <div style={{ position: 'absolute', top: '5.5rem', left: '2rem', right: '2rem', zIndex: 90, display: 'flex', gap: '8px' }}>
+          {['LEO', 'VAN ALLEN OUT', 'TRANS-LUNAR', 'LUNAR FLYBY', 'TRANS-EARTH', 'VAN ALLEN IN', 'RE-ENTRY'].map((p, idx) => {
+            const isPhaseActive = currentPhase.toUpperCase().includes(p.replace(' ', '')) || current.Mission_Phase?.toUpperCase().includes(p);
+            const isSelected = selectedPhaseIndex === idx;
+            const isFaded = selectedPhaseIndex !== null && selectedPhaseIndex !== idx;
+            return (
+              <div key={p} 
+                onClick={() => setSelectedPhaseIndex(isSelected ? null : idx)}
+                style={{
+                  flex: 1, display: 'flex', flexDirection: 'column', gap: '6px',
+                  cursor: 'pointer', transition: 'all 0.3s',
+                  opacity: isFaded ? 0.3 : 1
+                }}
+              >
+                {/* The Timeline Bar */}
+                <div style={{
+                  height: '8px', background: isPhaseActive || isSelected ? '#38bdf8' : '#475569',
+                  borderRadius: '4px', transition: 'all 0.5s',
+                  boxShadow: isPhaseActive || isSelected ? '0 0 12px #38bdf8' : 'none',
+                }} />
+                {/* The Phase Label */}
+                <div style={{ 
+                  fontSize: '0.65rem', textAlign: 'center', fontWeight: 800, letterSpacing: '1px',
+                  color: isPhaseActive || isSelected ? '#ffffff' : '#e2e8f0',
+                  textShadow: isPhaseActive || isSelected ? '0 0 10px rgba(56,189,248,0.8)' : 'none'
+                }}>
+                  {p}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* ── View selector tabs ───────────────────────────────────────────── */}
       <div style={{
@@ -494,7 +559,10 @@ export const CockpitHUD: React.FC = () => {
           backdropFilter: 'blur(8px)',
           boxShadow: isVanAllen ? '0 0 20px rgba(239,68,68,0.4)' : 'none',
         }}>
-          MISSION STATUS: {current.Mission_Phase}
+          MISSION STATUS: {selectedPhaseIndex !== null 
+            ? ['LEO', 'VAN ALLEN OUT', 'TRANS-LUNAR', 'LUNAR FLYBY', 'TRANS-EARTH', 'VAN ALLEN IN', 'RE-ENTRY'][selectedPhaseIndex]
+            : current.Mission_Phase || 'IDLE'
+          }
         </div>
       </div>
 
@@ -504,7 +572,7 @@ export const CockpitHUD: React.FC = () => {
         display: 'flex', flexDirection: 'column', pointerEvents: 'none',
       }}>
 
-        {/* Top-center risk countdown */}
+        {/* Top-center risk status */}
         {activeView !== 'VITALS' && (
           <div style={{
             alignSelf: 'center', marginTop: '8vh', padding: '1rem 3rem',
@@ -514,13 +582,7 @@ export const CockpitHUD: React.FC = () => {
             borderRadius: '0.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center',
             boxShadow: `0 0 20px ${isCritical ? 'rgba(239,68,68,0.5)' : 'rgba(16,185,129,0.2)'}`,
           }}>
-            <div style={{ fontSize: '0.9rem', letterSpacing: '2px', textTransform: 'uppercase', color: '#94a3b8', fontWeight: 800 }}>
-              Time to Critical
-            </div>
-            <div style={{ fontSize: '3rem', fontWeight: 'bold', color: isCritical ? '#fca5a5' : '#6ee7b7', textShadow: '0 0 10px currentColor' }}>
-              {timeToCritical === 'N/A' ? 'T-∞' : `T-${timeToCritical}`}
-            </div>
-            <div style={{ fontSize: '1rem', letterSpacing: '4px', marginTop: '0.5rem', color: isCritical ? '#ef4444' : isWarning ? '#fbbf24' : '#10b981' }}>
+            <div style={{ fontSize: '1rem', letterSpacing: '4px', color: isCritical ? '#ef4444' : isWarning ? '#fbbf24' : '#10b981', fontWeight: 900 }}>
               {current.Risk_Level.toUpperCase()}
             </div>
           </div>

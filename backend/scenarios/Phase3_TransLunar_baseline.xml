@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scenario xmlns="uri:/mil/tatrc/physiology/datamodel" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" contentVersion="BioGears_6.3.0-beta" xsi:schemaLocation="">
+    <Name>Artemis II Phase 3 — Trans-Lunar Coast (Baseline)</Name>
+    <Description>Actual: 75.6h (Apr-03 02:00 → Lunar SOI In Apr-06 05:39 UTC). Sim compressed to 4h: representative exercise/rest cycle, GCR 1.58 mGy (~0.5 mGy/day × 3.15 days). Progressive cardiovascular deconditioning and cephalad fluid shift. BASELINE: No countermeasures.</Description>
+
+    __INITIAL_PARAMETERS__
+
+    <DataRequests SamplesPerSecond="0.1">
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="HeartRate"                    Unit="1/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="MeanArterialPressure"         Unit="mmHg"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="SystolicArterialPressure"     Unit="mmHg"     Precision="0"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="DiastolicArterialPressure"    Unit="mmHg"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="CardiacOutput"                Unit="mL/min"   Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="BloodVolume"                  Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="HeartStrokeVolume"            Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="RespirationRate"              Unit="1/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="OxygenSaturation"             Unit="unitless" Precision="3"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TidalVolume"                  Unit="mL"       Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TotalAlveolarVentilation"     Unit="L/min"    Precision="2"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="CoreTemperature"              Unit="degC"     Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="OxygenConsumptionRate"        Unit="mL/min"   Precision="1"/>
+    <DataRequest xsi:type="PhysiologyDataRequestData" Name="TotalMetabolicRate"           Unit="W"        Precision="1"/>
+    <DataRequest xsi:type="SubstanceDataRequestData"  Substance="Epinephrine"    Name="BloodConcentration"  Unit="ug/L" Precision="6"/>
+    <DataRequest xsi:type="SubstanceDataRequestData"  Substance="Norepinephrine" Name="PlasmaConcentration" Unit="ug/L" Precision="6"/>
+    <DataRequest xsi:type="LiquidCompartmentDataRequestData" Compartment="Aorta" Substance="Norepinephrine" Name="Concentration" Unit="ug/L" Precision="4"/>
+</DataRequests>
+
+    <Actions>
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="30" unit="s"/>
+</Action>
+
+        <Action xsi:type="RadiationAbsorbedDoseData">
+    <RadiationDose value="0.0015800000" unit="J/kg"/>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.2"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.1"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="90" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.0"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.0"/>
+</Action>
+
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="90" unit="min"/>
+</Action>
+
+        <Action xsi:type="ExerciseData">
+    <GenericExercise>
+        <Intensity value="0.1"></Intensity>
+    </GenericExercise>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.2"/>
+</Action>
+
+        <Action xsi:type="AdvanceTimeData">
+    <Time value="60" unit="min"/>
+</Action>
+
+        <Action xsi:type="AcuteStressData">
+    <Severity value="0.0"/>
+</Action>
+
+        <Action xsi:type="SerializeStateData" Type="Save">
+    <Filename>Artemis/Phase3_TransLunar_baseline_EndState.xml</Filename>
+</Action>
+    </Actions>
+</Scenario>
