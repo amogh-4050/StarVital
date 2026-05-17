@@ -1,0 +1,154 @@
+{
+  "spacecraft_mnemonic": "GRSS",
+  "spacecraft_id": -176,
+  "mission_name": "GRAIL-SS Stage",
+  "mission_name_short": "GRSS",
+  "mission_url": "http://moon.mit.edu/",
+  "mission_description": "GRAIL-SS Stage Orbit Animation by Sankar Viswanathan",
+  "mission_keywords": "animation, grail, mission, moon, orbit, ss, stage",
+  "mission_github": "https://github.com/kvsankar/moon-mission",
+  "ephemeris_source": "chebyshev",
+  "ephemeris_sources": {
+    "SC": "chebyshev",
+    "MOON": "chebyshev",
+    "EARTH": "chebyshev",
+    "SUN": "chebyshev"
+  },
+  "ui": {
+    "pageTitle": "GRAIL-SS Stage - Orbit Animation",
+    "headerTitle": "GRAIL-SS Stage",
+    "lockOnLabel": "GRAIL-SS Stage",
+    "orbitLabel": "GRSS Orbit",
+    "descentOrbitLabel": "GRSS Orbit"
+  },
+  "is_lunar": true,
+  "origins": [
+    "geo",
+    "lunar"
+  ],
+  "geo": {
+    "time_scale": "TDB",
+    "start_year": "2011",
+    "start_month": "09",
+    "start_day": "12",
+    "start_hour": "15",
+    "start_minute": "08",
+    "stop_year": "2011",
+    "stop_month": "12",
+    "stop_day": "13",
+    "stop_hour": "15",
+    "stop_minute": "08",
+    "step_size_in_seconds": 60,
+    "planets": [
+      "MOON",
+      "SC"
+    ],
+    "center": "earth_center",
+    "orbits_file": "geo-GRSS"
+  },
+  "lunar": {
+    "time_scale": "TDB",
+    "start_year": "2011",
+    "start_month": "09",
+    "start_day": "12",
+    "start_hour": "15",
+    "start_minute": "08",
+    "stop_year": "2011",
+    "stop_month": "12",
+    "stop_day": "13",
+    "stop_hour": "15",
+    "stop_minute": "08",
+    "step_size_in_seconds": 60,
+    "planets": [
+      "SC",
+      "EARTH"
+    ],
+    "center": "moon_center",
+    "orbits_file": "lunar-GRSS"
+  },
+  "landing": {
+    "time_scale": "TDB",
+    "enabled": false,
+    "comment": "No dedicated high-resolution landing slice configured for this mission.",
+    "start_year": "2011",
+    "start_month": "09",
+    "start_day": "12",
+    "start_hour": "15",
+    "start_minute": "08",
+    "stop_year": "2011",
+    "stop_month": "09",
+    "stop_day": "12",
+    "stop_hour": "15",
+    "stop_minute": "08",
+    "step_size_in_seconds": 1,
+    "planets": [
+      "SC"
+    ],
+    "center": "moon_center",
+    "orbits_file": "landing-GRSS"
+  },
+  "spacecraftModel": {
+    "enabled": false,
+    "comment": "3D model not configured for GRSS."
+  },
+  "events": {
+    "time_scale": "UTC",
+    "missionStart": {
+      "startTime": "2011-09-12T15:08:00Z",
+      "durationSeconds": 0,
+      "label": "🚀 Launch",
+      "burnFlag": false,
+      "infoText": "Mission timeline start",
+      "body": "SC"
+    },
+    "depletionBurn": {
+      "startTime": "2011-09-12T15:08:23Z",
+      "durationSeconds": 0,
+      "label": "Depletion Burn",
+      "burnFlag": true,
+      "burnDirection": "attitude",
+      "burnTypeLabel": "Depletion burn",
+      "infoText": "Nominal depletion burn",
+      "body": "SC"
+    },
+    "now": {
+      "kind": "now",
+      "timeSource": {
+        "type": "now"
+      },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "⏰ Now",
+      "burnFlag": false,
+      "infoText": "Now",
+      "body": ""
+    },
+    "grssDataEnd": {
+      "kind": "data_end",
+      "timeSource": {
+        "type": "data_end",
+        "spacecraftMnemonic": "GRSS"
+      },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "🏁GRSS Data End",
+      "burnFlag": false,
+      "infoText": "GRSS Data End",
+      "body": ""
+    }
+  },
+  "eventConfigs": {
+    "geo": [
+      "missionStart",
+      "depletionBurn",
+      "now",
+      "grssDataEnd"
+    ],
+    "lunar": [
+      "missionStart",
+      "depletionBurn",
+      "now",
+      "grssDataEnd"
+    ]
+  }
+}

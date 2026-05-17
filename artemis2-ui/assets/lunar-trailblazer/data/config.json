@@ -1,0 +1,152 @@
+{
+  "spacecraft_mnemonic": "LTB",
+  "spacecraft_id": -242,
+  "mission_name": "Lunar Trailblazer",
+  "mission_name_short": "LTB",
+  "mission_url": "https://trailblazer.caltech.edu/index.html",
+  "mission_description": "Lunar Trailblazer Orbit Animation by Sankar Viswanathan",
+  "mission_keywords": "animation, lunar, mission, moon, orbit, trailblazer",
+  "mission_github": "https://github.com/kvsankar/moon-mission",
+  "ephemeris_source": "chebyshev",
+  "ephemeris_sources": {
+    "SC": "chebyshev",
+    "MOON": "chebyshev",
+    "EARTH": "chebyshev",
+    "SUN": "chebyshev"
+  },
+  "ui": {
+    "pageTitle": "Lunar Trailblazer - Orbit Animation",
+    "headerTitle": "Lunar Trailblazer",
+    "lockOnLabel": "Lunar Trailblazer",
+    "orbitLabel": "LTB Orbit",
+    "descentOrbitLabel": "LTB Orbit"
+  },
+  "is_lunar": true,
+  "origins": [
+    "geo",
+    "lunar"
+  ],
+  "geo": {
+    "time_scale": "TDB",
+    "start_year": "2025",
+    "start_month": "04",
+    "start_day": "30",
+    "start_hour": "00",
+    "start_minute": "00",
+    "stop_year": "2025",
+    "stop_month": "07",
+    "stop_day": "31",
+    "stop_hour": "00",
+    "stop_minute": "00",
+    "step_size_in_seconds": 60,
+    "planets": [
+      "MOON",
+      "SC"
+    ],
+    "center": "earth_center",
+    "orbits_file": "geo-LTB"
+  },
+  "lunar": {
+    "time_scale": "TDB",
+    "start_year": "2025",
+    "start_month": "04",
+    "start_day": "30",
+    "start_hour": "00",
+    "start_minute": "00",
+    "stop_year": "2025",
+    "stop_month": "07",
+    "stop_day": "31",
+    "stop_hour": "00",
+    "stop_minute": "00",
+    "step_size_in_seconds": 60,
+    "planets": [
+      "SC",
+      "EARTH"
+    ],
+    "center": "moon_center",
+    "orbits_file": "lunar-LTB"
+  },
+  "landing": {
+    "time_scale": "TDB",
+    "enabled": false,
+    "comment": "No dedicated high-resolution landing slice configured for this mission.",
+    "start_year": "2025",
+    "start_month": "04",
+    "start_day": "30",
+    "start_hour": "00",
+    "start_minute": "00",
+    "stop_year": "2025",
+    "stop_month": "04",
+    "stop_day": "30",
+    "stop_hour": "00",
+    "stop_minute": "00",
+    "step_size_in_seconds": 1,
+    "planets": [
+      "SC"
+    ],
+    "center": "moon_center",
+    "orbits_file": "landing-LTB"
+  },
+  "spacecraftModel": {
+    "enabled": false,
+    "comment": "3D model not configured for LTB."
+  },
+  "events": {
+    "time_scale": "UTC",
+    "missionStart": {
+      "startTime": "2025-02-27T00:16:32Z",
+      "durationSeconds": 0,
+      "label": "🚀 Launch",
+      "burnFlag": false,
+      "infoText": "Mission timeline start",
+      "body": "SC"
+    },
+    "missionEnded": {
+      "startTime": "2025-07-31T00:00:00Z",
+      "durationSeconds": 0,
+      "label": "Mission End",
+      "burnFlag": false,
+      "infoText": "Mission formally ended after loss of contact",
+      "body": "SC"
+    },
+    "now": {
+      "kind": "now",
+      "timeSource": {
+        "type": "now"
+      },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "⏰ Now",
+      "burnFlag": false,
+      "infoText": "Now",
+      "body": ""
+    },
+    "ltbDataEnd": {
+      "kind": "data_end",
+      "timeSource": {
+        "type": "data_end",
+        "spacecraftMnemonic": "LTB"
+      },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "🏁LTB Data End",
+      "burnFlag": false,
+      "infoText": "LTB Data End",
+      "body": ""
+    }
+  },
+  "eventConfigs": {
+    "geo": [
+      "missionStart",
+      "missionEnded",
+      "now",
+      "ltbDataEnd"
+    ],
+    "lunar": [
+      "missionStart",
+      "missionEnded",
+      "now",
+      "ltbDataEnd"
+    ]
+  }
+}

@@ -1,0 +1,233 @@
+// Source-of-truth mission config for maintainers (JSON5).
+// Generated from mission-data-refresh slice import.
+// Edit this file, then run: npm run configs:compile
+{
+  "spacecraft_mnemonic": "ARTP1",
+  "spacecraft_id": -192,
+  "mission_name": "THEMIS-ARTEMIS Lagrange Transfer",
+  "mission_name_short": "THEMIS-ARTEMIS Lagrange",
+  "mission_url": "https://science.nasa.gov/mission/themis-artemis/",
+  "mission_description": "THEMIS-ARTEMIS Lagrange Transfer Orbit Animation by Sankar Viswanathan",
+  "mission_keywords": "animation, themis-artemis, artemis, themis, moon, twin spacecraft, lagrange, l1, l2, orbit",
+  "mission_github": "https://github.com/kvsankar/moon-mission",
+  "primaryCraftId": "ARTP1",
+  "crafts": [
+    {
+      "id": "ARTP1",
+      "mnemonic": "ARTP1",
+      "spacecraft_id": -192,
+      "name": "ARTEMIS-P1",
+      "viewLabel": "ARTEMIS-P1",
+      "primary": true,
+      "color": "#f59e0b",
+      "orbitcolor": "#38bdf8",
+      "geo": { "orbits_file": "geo-ARTLG" },
+      "lunar": { "orbits_file": "lunar-ARTLG" },
+      "relative": { "orbits_file": "relative-ARTLG" }
+    },
+    {
+      "id": "ARTP2",
+      "mnemonic": "ARTP2",
+      "spacecraft_id": -193,
+      "name": "ARTEMIS-P2",
+      "viewLabel": "ARTEMIS-P2",
+      "primary": false,
+      "color": "#ef4444",
+      "orbitcolor": "#f472b6",
+      "geo": { "orbits_file": "geo-ARTLG" },
+      "lunar": { "orbits_file": "lunar-ARTLG" },
+      "relative": { "orbits_file": "relative-ARTLG" }
+    }
+  ],
+  "ephemeris_source": "chebyshev",
+  "ephemeris_sources": {
+    "SC": "chebyshev",
+    "MOON": "chebyshev",
+    "EARTH": "chebyshev",
+    "SUN": "chebyshev"
+  },
+  "ui": {
+    "pageTitle": "THEMIS-ARTEMIS Lagrange Transfer - Orbit Animation",
+    "headerTitle": "THEMIS-ARTEMIS Lagrange",
+    "lockOnLabel": "ARTEMIS-P1",
+    "orbitLabel": "ARTEMIS-P1 Orbit",
+    "descentOrbitLabel": "ARTEMIS-P1 Orbit"
+  },
+  "is_lunar": true,
+  "origins": ["geo", "lunar"],
+  "relative": {
+    "time_scale": "TDB",
+    "orbits_file": "relative-ARTLG"
+  },
+  "geo": {
+    "time_scale": "TDB",
+    "startTime": "2010-08-20T00:00:00Z",
+    "endTime": "2010-10-29T23:55:00Z",
+    "start_year": "2010",
+    "start_month": "08",
+    "start_day": "20",
+    "start_hour": "00",
+    "start_minute": "00",
+    "stop_year": "2010",
+    "stop_month": "10",
+    "stop_day": "30",
+    "stop_hour": "00",
+    "stop_minute": "00",
+    "step_size_in_seconds": 60,
+    "planets": ["MOON", "ARTP1", "ARTP2"],
+    "center": "earth_center",
+    "orbits_file": "geo-ARTLG"
+  },
+  "lunar": {
+    "time_scale": "TDB",
+    "startTime": "2010-08-20T00:00:00Z",
+    "endTime": "2010-10-29T23:55:00Z",
+    "start_year": "2010",
+    "start_month": "08",
+    "start_day": "20",
+    "start_hour": "00",
+    "start_minute": "00",
+    "stop_year": "2010",
+    "stop_month": "10",
+    "stop_day": "30",
+    "stop_hour": "00",
+    "stop_minute": "00",
+    "step_size_in_seconds": 60,
+    "planets": ["ARTP1", "ARTP2", "EARTH"],
+    "center": "moon_center",
+    "orbits_file": "lunar-ARTLG"
+  },
+  "landing": {
+    "enabled": false,
+    "comment": "No dedicated high-resolution landing slice configured for this mission.",
+    "time_scale": "TDB",
+    "start_year": "2007",
+    "start_month": "02",
+    "start_day": "17",
+    "start_hour": "23",
+    "start_minute": "01",
+    "stop_year": "2007",
+    "stop_month": "02",
+    "stop_day": "17",
+    "stop_hour": "23",
+    "stop_minute": "01",
+    "step_size_in_seconds": 1,
+    "planets": ["ARTP1"],
+    "center": "moon_center",
+    "orbits_file": "landing-ARTP1"
+  },
+  "spacecraftModel": {
+    "enabled": false,
+    "comment": "3D model not configured for THEMIS-ARTEMIS."
+  },
+  "events": {
+    "time_scale": "UTC",
+    "launch": {
+      "startTime": "2007-02-17T23:01:00Z",
+      "durationSeconds": 0,
+      "label": "Launch",
+      "burnFlag": false,
+      "infoText": "Launch of the THEMIS-B and THEMIS-C spacecraft, later retargeted and renamed as ARTEMIS-P1 and ARTEMIS-P2. This event is preserved before the first public HORIZONS sample.",
+      "body": "ARTP1",
+      "enabled": false
+    },
+    "dataStart": {
+      "startTime": "2010-08-20T00:00:00Z",
+      "durationSeconds": 0,
+      "label": "Data Start",
+      "burnFlag": false,
+      "infoText": "Start of the curated THEMIS-ARTEMIS Lagrange-point transfer window.",
+      "body": "ARTP1"
+    },
+    "p1L2OrbitDateOnly": {
+      "startTime": "2010-08-25T00:00:00Z",
+      "durationSeconds": 0,
+      "label": "P1 at Earth-Moon L2",
+      "burnFlag": false,
+      "infoText": "Explorer-audited milestone date for ARTEMIS-P1 reaching Earth-Moon L2; exact time was not verified in the currently saved source bundle.",
+      "body": "ARTP1"
+    },
+    "p2L1OrbitDateOnly": {
+      "startTime": "2010-10-22T00:00:00Z",
+      "durationSeconds": 0,
+      "label": "P2 at Earth-Moon L1",
+      "burnFlag": false,
+      "infoText": "Explorer-audited milestone date for ARTEMIS-P2 reaching Earth-Moon L1; exact time was not verified in the currently saved source bundle.",
+      "body": "ARTP2"
+    },
+    "p1LunarOrbitDateOnly": {
+      "startTime": "2011-06-27T00:00:00Z",
+      "durationSeconds": 0,
+      "label": "P1 Lunar Orbit",
+      "burnFlag": false,
+      "infoText": "Explorer-audited milestone date for ARTEMIS-P1 entering lunar orbit; exact time was not verified in the currently saved source bundle.",
+      "body": "ARTP1",
+      "enabled": false
+    },
+    "p2LunarOrbitDateOnly": {
+      "startTime": "2011-07-17T00:00:00Z",
+      "durationSeconds": 0,
+      "label": "P2 Lunar Orbit",
+      "burnFlag": false,
+      "infoText": "Explorer-audited milestone date for ARTEMIS-P2 entering lunar orbit; exact time was not verified in the currently saved source bundle.",
+      "body": "ARTP2",
+      "enabled": false
+    },
+    "now": {
+      "kind": "now",
+      "timeSource": { "type": "now" },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "Now",
+      "burnFlag": false,
+      "infoText": "Now",
+      "body": ""
+    },
+    "artp1DataEnd": {
+      "kind": "data_end",
+      "timeSource": {
+        "type": "data_end",
+        "spacecraftMnemonic": "ARTP1"
+      },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "ARTEMIS-P1 Data End",
+      "burnFlag": false,
+      "infoText": "ARTEMIS-P1 Data End",
+      "body": ""
+    },
+    "artp2DataEnd": {
+      "kind": "data_end",
+      "timeSource": {
+        "type": "data_end",
+        "spacecraftMnemonic": "ARTP2"
+      },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "ARTEMIS-P2 Data End",
+      "burnFlag": false,
+      "infoText": "ARTEMIS-P2 Data End",
+      "body": ""
+    }
+  },
+  "eventConfigs": {
+    "geo": [
+      "launch",
+      "dataStart",
+      "p1L2OrbitDateOnly",
+      "p2L1OrbitDateOnly",
+      "now",
+      "artp1DataEnd",
+      "artp2DataEnd"
+    ],
+    "lunar": [
+      "launch",
+      "dataStart",
+      "p1L2OrbitDateOnly",
+      "p2L1OrbitDateOnly",
+      "now",
+      "artp1DataEnd",
+      "artp2DataEnd"
+    ]
+  }
+}

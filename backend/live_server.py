@@ -6,11 +6,13 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 # Add current directory to path so we can import cv_digital_twin
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import cv_digital_twin as twin
 from nutrition_model import compute_nutrition_series
+import mission_sync
 
 app = FastAPI()
 
@@ -21,6 +23,38 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
+# ---------------------------------------------------------
+# Animation Phase Sync — receives elapsed time from artemis2-ui starvital-sync.js
+# ---------------------------------------------------------
+_current_phase_state: dict = {}
+
+
+class SyncPhaseRequest(BaseModel):
+    elapsed_seconds: float
+
+
+@app.post("/api/sync-phase")
+async def sync_phase(body: SyncPhaseRequest):
+    global _current_phase_state
+    phase = mission_sync.get_phase_from_elapsed(body.elapsed_seconds)
+    _current_phase_state = {
+        "elapsed_seconds": body.elapsed_seconds,
+        "phase": phase,
+    }
+    return {"status": "ok", "phase": phase}
+
+
+@app.get("/api/current-phase")
+async def current_phase():
+    return _current_phase_state or {"status": "no_sync_received"}
+
 
 # Global process registry for graceful cleanup
 active_processes = []
@@ -130,64 +164,73 @@ def run_monte_carlo(cv_df, dose_rate, iterations=15):
 # time_frac: 0.0–1.0 = position within phase stream where event fires
 # category: "action" | "insult" | "intervention"
 # ---------------------------------------------------------
+# Updated to match kvsankar/moon-mission Artemis II data — was: 7 phases
+# Events and time_frac values derived from config.json5 event timestamps converted to
+# seconds-from-launch, then normalised within each phase window.
+# Launch T+0 = 2026-04-01T22:35:12Z
 PHASE_EVENTS = {
-    "PHASE 1: LEO/HEO": [
-        {"label": "Launch — 3g Acceleration",         "time_frac": 0.02, "category": "action",       "detail": "Exercise proxy 0.3 — sustained g-load on CV system"},
-        {"label": "Radiation: LEO Ambient (1.4 mGy)", "time_frac": 0.03, "category": "insult",       "detail": "Low-dose ionising radiation; LEO proton flux"},
-        {"label": "AcuteStress: Launch (sev 0.5)",    "time_frac": 0.03, "category": "insult",       "detail": "Epinephrine surge, HR↑, MAP↑"},
-        {"label": "MECO — Microgravity Onset",        "time_frac": 0.10, "category": "action",       "detail": "Exercise drops to 0.05; fluid shift begins"},
-        {"label": "AcuteStress: Fluid Shift (0.4)",   "time_frac": 0.11, "category": "insult",       "detail": "Orthostatic intolerance — cephalad fluid redistribution"},
-        {"label": "NE Infusion 0.025 mL/min",         "time_frac": 0.12, "category": "intervention", "detail": "Prophylactic NE to maintain MAP against fluid shift (protected only)"},
-        {"label": "Stress Resolved — Rest",           "time_frac": 0.72, "category": "action",       "detail": "AcuteStress cleared; pre-TLI rest period"},
+    "PHASE 1: LAUNCH & EARTH ORBIT": [
+        # phase window: 0s – 90840s
+        {"label": "Launch — SLS from LC-39B",       "time_frac": 0.000, "category": "action",       "detail": "SLS launches Artemis II from Kennedy Space Center LC-39B"},
+        {"label": "Solar Arrays Deploy",             "time_frac": 0.013, "category": "action",       "detail": "Orion deploys solar arrays in Earth orbit (T+1200s)"},
+        {"label": "Perigee Raise Burn",              "time_frac": 0.033, "category": "action",       "detail": "ICPS raises perigee targeting 2223×185 km orbit (T+2990s)"},
+        {"label": "Apogee Raise Burn",               "time_frac": 0.071, "category": "action",       "detail": "ICPS stretches orbit to 70,377 km apogee (T+6477s)"},
+        {"label": "ICPS Separation",                 "time_frac": 0.135, "category": "action",       "detail": "Orion separates from ICPS — free-flight ephemeris begins (T+12258s)"},
+        {"label": "AcuteStress: Fluid Shift",        "time_frac": 0.136, "category": "insult",       "detail": "Cephalad fluid redistribution — orthostatic intolerance onset"},
+        {"label": "NE Infusion 0.025 mL/min",        "time_frac": 0.140, "category": "intervention", "detail": "Prophylactic NE to maintain MAP against fluid shift (protected only)"},
+        {"label": "CubeSats Deploy",                 "time_frac": 0.201, "category": "action",       "detail": "International CubeSats released at 1-min intervals (T+18240s)"},
+        {"label": "Perigee Raise 2",                 "time_frac": 0.512, "category": "action",       "detail": "Final Earth-orbit shaping burn before TLI (T+46500s)"},
+        {"label": "TLI Burn Start",                  "time_frac": 0.999, "category": "action",       "detail": "Trans-lunar injection burn begins — 388 m/s delta-v (T+90840s)"},
     ],
-    "PHASE 2: OUTBOUND VAN ALLEN": [
-        {"label": "Radiation: Van Allen (10 mGy)",    "time_frac": 0.01, "category": "insult",       "detail": "Peak proton/electron flux — highest dose rate of mission"},
-        {"label": "AcuteStress: Radiation (0.6)",     "time_frac": 0.02, "category": "insult",       "detail": "Radiation-induced physiological stress response"},
-        {"label": "NE Infusion 0.0934 mL/min",        "time_frac": 0.03, "category": "intervention", "detail": "NE infusion initiated for MAP maintenance (protected only)"},
-        {"label": "Inner Belt — Peak Flux (0.7)",     "time_frac": 0.26, "category": "insult",       "detail": "Highest ionising radiation in inner belt — HR and MAP response"},
-        {"label": "NE Escalated: 0.1557 mL/min",      "time_frac": 0.27, "category": "intervention", "detail": "NE rate increased to match peak flux cardiovascular demand"},
-        {"label": "Outer Belt — Flux Subsiding",      "time_frac": 0.52, "category": "insult",       "detail": "Transition zone; radiation stress reducing"},
-        {"label": "Belt Exit — Stress Cleared",       "time_frac": 0.90, "category": "action",       "detail": "AcuteStress zeroed; NE stopped"},
+    "PHASE 2: OUTBOUND TRANSLUNAR COAST": [
+        # phase window: 90840s – 371012s (duration 280172s)
+        # time_frac = (event_s - 90840) / 280172
+        {"label": "TLI Complete",                    "time_frac": 0.001, "category": "action",       "detail": "Delta-v ~388 m/s — Orion on free-return trajectory (T+91140s)"},
+        {"label": "Earth Shadow Entry",              "time_frac": 0.004, "category": "insult",       "detail": "Orion enters Earth shadow post-TLI (T+92100s)"},
+        {"label": "Earth Shadow Exit",               "time_frac": 0.019, "category": "action",       "detail": "Orion exits Earth shadow (T+96060s)"},
+        {"label": "Radiation: GCR — Deep Space",    "time_frac": 0.020, "category": "insult",       "detail": "Galactic Cosmic Radiation — deep space ambient ~0.72 mGy/day"},
+        {"label": "AcuteStress: Deconditioning",     "time_frac": 0.021, "category": "insult",       "detail": "Progressive cardiovascular deconditioning; fluid shift ongoing"},
+        {"label": "OTC-1 (Cancelled)",               "time_frac": 0.294, "category": "action",       "detail": "Outbound correction burn #1 cancelled (T+173280s)"},
+        {"label": "OTC-2 (Cancelled)",               "time_frac": 0.616, "category": "action",       "detail": "Outbound correction burn #2 cancelled (T+263280s)"},
+        {"label": "OTC-3 Burn",                      "time_frac": 0.967, "category": "action",       "detail": "18s correction burn, Δv ~3 m/s (T+361685s)"},
+        {"label": "Lunar SOI Entry",                 "time_frac": 1.000, "category": "action",       "detail": "Orion enters lunar sphere of influence — 62,800 km from Moon (T+371012s)"},
     ],
-    "PHASE 3: TRANS-LUNAR COAST": [
-        {"label": "Radiation: GCR (1.58 mGy)",        "time_frac": 0.01, "category": "insult",       "detail": "Galactic Cosmic Radiation — deep space ambient; ~0.5 mGy/day"},
-        {"label": "AcuteStress: Deconditioning (0.2)","time_frac": 0.02, "category": "insult",       "detail": "Progressive cardiovascular deconditioning — fluid shift ongoing"},
-        {"label": "NE Maintenance 0.016 mL/min",      "time_frac": 0.03, "category": "intervention", "detail": "Continuous low-dose NE maintaining venous tone (protected only)"},
-        {"label": "Rest Period — Stress Clears",      "time_frac": 0.38, "category": "action",       "detail": "Exercise 0.0; AcuteStress cleared during crew rest"},
-        {"label": "Activity Resumed",                 "time_frac": 0.63, "category": "action",       "detail": "Light exercise 0.1; mild deconditioning stress resumes"},
+    "PHASE 3: LUNAR FLYBY": [
+        # phase window: 371012s – 496080s (duration 125068s)
+        # time_frac = (event_s - 371012) / 125068
+        {"label": "Radiation: GCR + Lunar Proximity","time_frac": 0.010, "category": "insult",       "detail": "GCR in deep space; partial lunar shielding near closest approach"},
+        {"label": "Earthset Behind Lunar Limb",      "time_frac": 0.490, "category": "action",       "detail": "Earth sets behind lunar limb from Orion's perspective (Apr-06 22:41 UTC)"},
+        {"label": "Lunar Closest Approach",          "time_frac": 0.500, "category": "insult",       "detail": "~8,282 km from Moon — physiological alertness peak (Apr-06 23:01 UTC)"},
+        {"label": "Maximum Earth Distance",          "time_frac": 0.502, "category": "action",       "detail": "413,146 km from Earth — farthest humans have ever been (Apr-06 23:05 UTC)"},
+        {"label": "Earthrise",                       "time_frac": 0.510, "category": "action",       "detail": "Earth rises over the lunar horizon (Apr-06 23:22 UTC)"},
+        {"label": "Solar Eclipse Entry",             "time_frac": 0.545, "category": "insult",       "detail": "Orion enters solar eclipse (Apr-07 00:34 UTC)"},
+        {"label": "Solar Eclipse Exit",              "time_frac": 0.571, "category": "action",       "detail": "Orion exits solar eclipse (Apr-07 01:28 UTC)"},
+        {"label": "Lunar SOI Exit",                  "time_frac": 1.000, "category": "action",       "detail": "Orion exits lunar sphere of influence — return coast begins (Apr-07 16:23 UTC)"},
     ],
-    "PHASE 4: LUNAR FLYBY": [
-        {"label": "Radiation: GCR (0.72 mGy)",        "time_frac": 0.01, "category": "insult",       "detail": "Lunar proximity GCR; partial shielding from Moon"},
-        {"label": "AcuteStress: Nav Stress (0.4)",    "time_frac": 0.02, "category": "insult",       "detail": "Pre-approach psychological + physiological alertness"},
-        {"label": "Closest Approach — 8,282 km",      "time_frac": 0.27, "category": "action",       "detail": "Exercise 0.2; active piloting; closest lunar approach Apr-06 23:01 UTC"},
-        {"label": "AcuteStress: Peak Flyby (0.5)",    "time_frac": 0.28, "category": "insult",       "detail": "Peak stress at closest approach — HR and epinephrine surge"},
-        {"label": "Earthrise Window",                 "time_frac": 0.52, "category": "action",       "detail": "Crew observes Earthrise; psychological stress maintained at 0.2"},
-        {"label": "Return Trajectory Confirmed",      "time_frac": 0.78, "category": "action",       "detail": "Stress cleared; exercise drops to 0.05 — coast away from Moon"},
+    "PHASE 4: RETURN COAST": [
+        # phase window: 496080s – 781080s (duration 285000s)
+        # time_frac = (event_s - 496080) / 285000
+        {"label": "Radiation: GCR Return Leg",       "time_frac": 0.010, "category": "insult",       "detail": "Return GCR; cumulative crew fatigue — mission days 5–9"},
+        {"label": "AcuteStress: Fatigue + Decon",    "time_frac": 0.011, "category": "insult",       "detail": "Heavier deconditioning than outbound — cardiac output reduced"},
+        {"label": "RTC-1 Burn",                      "time_frac": 0.097, "category": "action",       "detail": "15s return correction, Δv ~0.49 m/s (Apr-08 00:03 UTC)"},
+        {"label": "Manual Demo (Cancelled)",         "time_frac": 0.436, "category": "action",       "detail": "Manual piloting demonstration cancelled (Apr-09 02:55 UTC)"},
+        {"label": "RTC-2 Burn",                      "time_frac": 0.726, "category": "action",       "detail": "9s return correction, Δv ~1.62 m/s (Apr-10 01:53 UTC)"},
+        {"label": "RTC-3 Burn",                      "time_frac": 0.928, "category": "action",       "detail": "Final return correction before entry preparations (Apr-10 17:53 UTC)"},
+        {"label": "Van Allen Inbound + Suit-up",     "time_frac": 0.960, "category": "insult",       "detail": "Inbound Van Allen transit + pre-reentry stress — deconditioned crew"},
+        {"label": "NE Infusion 0.218 mL/min",        "time_frac": 0.965, "category": "intervention", "detail": "Higher NE rate needed — CV deconditioning requires more vasopressor support"},
     ],
-    "PHASE 5: TRANS-EARTH COAST": [
-        {"label": "Radiation: GCR (1.62 mGy)",        "time_frac": 0.01, "category": "insult",       "detail": "Return GCR exposure; crew fatigue accumulating — mission days 6-9"},
-        {"label": "AcuteStress: Fatigue (0.3)",       "time_frac": 0.02, "category": "insult",       "detail": "Cumulative deconditioning + fatigue — more severe than Phase 3"},
-        {"label": "Rest Period",                      "time_frac": 0.38, "category": "action",       "detail": "Exercise 0.0; stress cleared"},
-        {"label": "Re-entry Anticipation (0.25)",     "time_frac": 0.64, "category": "insult",       "detail": "Psychological stress builds as splashdown approaches"},
-    ],
-    "PHASE 6: INBOUND VAN ALLEN": [
-        {"label": "Radiation: Van Allen (10 mGy)",    "time_frac": 0.01, "category": "insult",       "detail": "Inbound belt — same dose as outbound but crew is deconditioned"},
-        {"label": "AcuteStress: Radiation+Decon(0.6)","time_frac": 0.02, "category": "insult",       "detail": "Radiation stress compounded by ~9 days cardiovascular deconditioning"},
-        {"label": "NE Infusion 0.1557 mL/min",        "time_frac": 0.03, "category": "intervention", "detail": "Higher NE rate than Phase 2 — deconditioned CV needs more vasopressor support"},
-        {"label": "Inner Belt — Peak (0.7)",          "time_frac": 0.26, "category": "insult",       "detail": "Most dangerous moment — peak radiation + maximally deconditioned crew"},
-        {"label": "NE Escalated: 0.218 mL/min",       "time_frac": 0.27, "category": "intervention", "detail": "Peak NE intervention — highest rate of entire mission"},
-        {"label": "Belt Exit — Stress Cleared",       "time_frac": 0.88, "category": "action",       "detail": "AcuteStress zeroed; NE stopped; reentry sequence begins"},
-    ],
-    "PHASE 7: REENTRY": [
-        {"label": "CM Separation",                    "time_frac": 0.02, "category": "action",       "detail": "Crew module separates; raise burn at Apr-10 23:36 UTC"},
-        {"label": "AcuteStress: Pre-entry (0.5)",     "time_frac": 0.03, "category": "insult",       "detail": "Pre-entry psychological stress; plasma blackout anticipated"},
-        {"label": "NE Infusion 0.218 mL/min",         "time_frac": 0.04, "category": "intervention", "detail": "NE initiated for reentry g-force protection (protected only)"},
-        {"label": "Entry Interface @ 122 km",         "time_frac": 0.18, "category": "action",       "detail": "Apr-10 23:53 UTC — exercise 0.5; sustained 4g deceleration begins"},
-        {"label": "AcuteStress: 4g + Heating (0.7)", "time_frac": 0.19, "category": "insult",       "detail": "Peak physiological insult — g-load + plasma heating; epinephrine surge"},
-        {"label": "NE Peak: 0.311 mL/min",            "time_frac": 0.20, "category": "intervention", "detail": "Maximum NE bolus — peak g-force cardiovascular protection"},
-        {"label": "Drogue Deploy @ 11 km",            "time_frac": 0.45, "category": "action",       "detail": "Sharp deceleration shock; exercise 0.4"},
-        {"label": "Main Chutes @ 1.8 km",             "time_frac": 0.54, "category": "action",       "detail": "Sustained load at 0.2; NE reduced to 0.0934"},
-        {"label": "Splashdown — Pacific",             "time_frac": 0.80, "category": "action",       "detail": "Apr-11 00:07 UTC — ~50mi west of San Diego; stress cleared"},
+    "PHASE 5: ENTRY & RECOVERY": [
+        # phase window: 781080s – 784020s (duration 2940s)
+        # time_frac = (event_s - 781080) / 2940
+        {"label": "CSM Separation",                  "time_frac": 0.000, "category": "action",       "detail": "Crew and service module separate (Apr-10 23:33 UTC)"},
+        {"label": "CM Raise Burn",                   "time_frac": 0.061, "category": "action",       "detail": "Crew module raise burn before atmospheric entry (Apr-10 23:36 UTC)"},
+        {"label": "AcuteStress: Pre-entry (0.7)",    "time_frac": 0.062, "category": "insult",       "detail": "Pre-entry psychological stress — plasma blackout and 4g deceleration imminent"},
+        {"label": "NE Infusion 0.311 mL/min",        "time_frac": 0.063, "category": "intervention", "detail": "Peak NE bolus for reentry g-force cardiovascular protection (protected only)"},
+        {"label": "Entry Interface @ 122 km",        "time_frac": 0.408, "category": "insult",       "detail": "4g sustained deceleration — plasma blackout begins (Apr-10 23:53 UTC)"},
+        {"label": "Drogue Deploy @ 6.7 km",          "time_frac": 0.694, "category": "action",       "detail": "Sharp deceleration shock from drogue chutes (Apr-11 00:03 UTC)"},
+        {"label": "Main Chutes @ 1.8 km",            "time_frac": 0.735, "category": "action",       "detail": "Main parachutes deploy (Apr-11 00:04 UTC)"},
+        {"label": "Pacific Splashdown",              "time_frac": 0.867, "category": "action",       "detail": "Splashdown ~50 mi west of San Diego — stress clears (Apr-11 00:07 UTC)"},
+        {"label": "Final Power Down",                "time_frac": 1.000, "category": "action",       "detail": "Orion powers down — Artemis II mission complete (Apr-11 00:22 UTC)"},
     ],
 }
 
@@ -196,35 +239,28 @@ PHASE_EVENTS = {
 # Evaluated on the last 10% of each phase's CSV data
 # pass if all criteria met, fail otherwise
 # ---------------------------------------------------------
+# Updated to match kvsankar/moon-mission Artemis II data — was: 7 phases (LEO/HEO through REENTRY)
 PHASE_VERIFICATION = {
-    "PHASE 1: LEO/HEO": [
+    "PHASE 1: LAUNCH & EARTH ORBIT": [
         {"metric": "HeartRate",           "op": "<",  "threshold": 100,  "label": "HR < 100 bpm"},
         {"metric": "MeanArterialPressure","op": ">",  "threshold": 70,   "label": "MAP > 70 mmHg"},
         {"metric": "OxygenSaturation",    "op": ">",  "threshold": 0.95, "label": "SpO2 > 95%"},
     ],
-    "PHASE 2: OUTBOUND VAN ALLEN": [
-        {"metric": "HeartRate",           "op": "<",  "threshold": 120,  "label": "HR < 120 bpm"},
-        {"metric": "MeanArterialPressure","op": ">",  "threshold": 65,   "label": "MAP > 65 mmHg"},
-    ],
-    "PHASE 3: TRANS-LUNAR COAST": [
+    "PHASE 2: OUTBOUND TRANSLUNAR COAST": [
         {"metric": "HeartRate",           "op": "<",  "threshold": 90,   "label": "HR < 90 bpm"},
         {"metric": "MeanArterialPressure","op": ">",  "threshold": 65,   "label": "MAP > 65 mmHg"},
         {"metric": "BloodVolume",         "op": ">",  "threshold": 4800, "label": "BloodVol > 4800 mL"},
     ],
-    "PHASE 4: LUNAR FLYBY": [
+    "PHASE 3: LUNAR FLYBY": [
         {"metric": "HeartRate",           "op": "<",  "threshold": 110,  "label": "HR < 110 bpm"},
         {"metric": "MeanArterialPressure","op": ">",  "threshold": 65,   "label": "MAP > 65 mmHg"},
     ],
-    "PHASE 5: TRANS-EARTH COAST": [
+    "PHASE 4: RETURN COAST": [
         {"metric": "HeartRate",           "op": "<",  "threshold": 95,   "label": "HR < 95 bpm"},
         {"metric": "MeanArterialPressure","op": ">",  "threshold": 60,   "label": "MAP > 60 mmHg"},
         {"metric": "BloodVolume",         "op": ">",  "threshold": 4700, "label": "BloodVol > 4700 mL"},
     ],
-    "PHASE 6: INBOUND VAN ALLEN": [
-        {"metric": "HeartRate",           "op": "<",  "threshold": 125,  "label": "HR < 125 bpm"},
-        {"metric": "MeanArterialPressure","op": ">",  "threshold": 60,   "label": "MAP > 60 mmHg (deconditioned threshold)"},
-    ],
-    "PHASE 7: REENTRY": [
+    "PHASE 5: ENTRY & RECOVERY": [
         {"metric": "HeartRate",           "op": "<",  "threshold": 140,  "label": "HR < 140 bpm"},
         {"metric": "MeanArterialPressure","op": ">",  "threshold": 55,   "label": "MAP > 55 mmHg"},
         {"metric": "OxygenSaturation",    "op": ">",  "threshold": 0.90, "label": "SpO2 > 90%"},
@@ -256,60 +292,48 @@ def run_phase_verification(df: "pd.DataFrame", phase_name: str) -> dict:
 
 # ---------------------------------------------------------
 # Artemis II Mission Phases — actual Artemis II Apr 2026 timeline
+# Updated to match kvsankar/moon-mission Artemis II data — was: 7 phases (LEO/HEO, Van Allen ×2, etc.)
+# Durations derived from config.json5 event timestamps; Van Allen transits absorbed into adjacent phases.
 # ---------------------------------------------------------
 MISSION_PHASES = [
     {
         "file":       "mission_results/Phase1_LEO_results.csv",
-        "name":       "PHASE 1: LEO/HEO",
-        "duration_h": 24.0,
-        "dose_rate":  5.555e-9,
+        "name":       "PHASE 1: LAUNCH & EARTH ORBIT",
+        "duration_h": 25.23,   # 90840s / 3600 — was: 24.0h (LEO/HEO only, separate Van Allen phase)
+        "dose_rate":  5.787e-8,
         "points":     240,
     },
     {
-        "file":       "mission_results/Phase2_VanAllenOut_results.csv",
-        "name":       "PHASE 2: OUTBOUND VAN ALLEN",
-        "duration_h": 1.0,
-        "dose_rate":  1.666e-6,
-        "points":     60,
-    },
-    {
         "file":       "mission_results/Phase3_TransLunar_results.csv",
-        "name":       "PHASE 3: TRANS-LUNAR COAST",
-        "duration_h": 72.0,
-        "dose_rate":  1.666e-8,
+        "name":       "PHASE 2: OUTBOUND TRANSLUNAR COAST",
+        "duration_h": 77.83,   # 280172s / 3600 — was: 72.0h (TRANS-LUNAR COAST, excl. Van Allen)
+        "dose_rate":  2.0e-7,
         "points":     300,
     },
     {
         "file":       "mission_results/Phase4_LunarFlyby_results.csv",
-        "name":       "PHASE 4: LUNAR FLYBY",
-        "duration_h": 2.0,
-        "dose_rate":  1.805e-8,
-        "points":     120,
-    },
-    {
-        "file":       "mission_results/Phase5_TransEarth_results.csv",
-        "name":       "PHASE 5: TRANS-EARTH COAST",
-        "duration_h": 72.0,
-        "dose_rate":  1.666e-8,
+        "name":       "PHASE 3: LUNAR FLYBY",
+        "duration_h": 34.74,   # 125068s / 3600 — was: 2.0h (just closest-approach window)
+        "dose_rate":  1.736e-7,
         "points":     300,
     },
     {
-        "file":       "mission_results/Phase6_VanAllenIn_results.csv",
-        "name":       "PHASE 6: INBOUND VAN ALLEN",
-        "duration_h": 1.0,
-        "dose_rate":  1.666e-6,
-        "points":     60,
+        "file":       "mission_results/Phase5_TransEarth_results.csv",
+        "name":       "PHASE 4: RETURN COAST",
+        "duration_h": 79.17,   # 285000s / 3600 — was: 72.0h (TRANS-EARTH COAST, excl. Van Allen)
+        "dose_rate":  2.0e-7,
+        "points":     300,
     },
     {
         "file":       "mission_results/Phase7_Reentry_results.csv",
-        "name":       "PHASE 7: REENTRY",
-        "duration_h": 1.0,
-        "dose_rate":  1.388e-7,
+        "name":       "PHASE 5: ENTRY & RECOVERY",
+        "duration_h": 0.82,    # 2940s / 3600 — was: 1.0h (REENTRY)
+        "dose_rate":  1.389e-8,
         "points":     60,
-    }
+    },
 ]
 
-TOTAL_MISSION_HOURS = sum(p["duration_h"] for p in MISSION_PHASES)  # ~226 h
+TOTAL_MISSION_HOURS = sum(p["duration_h"] for p in MISSION_PHASES)  # ~217.78h — was: ~226h
 
 
 @app.websocket("/ws/data")
@@ -375,25 +399,30 @@ async def websocket_endpoint(websocket: WebSocket):
             if not os.path.exists(data_file):
                 print(f"[BRIDGE] Missing {data_file}, skipping phase.")
                 continue
-            
-            print(f"\n[BRIDGE] ===== {phase['name']} ({phase['duration_h']}h) =====")
-            
+
+            # Pull live multipliers from artemis2-ui animation sync; fall back to phase defaults
+            _sync = _current_phase_state.get("phase") or {}
+            rad_multiplier = float(_sync.get("radiation_multiplier", 1.0))
+            g_multiplier   = float(_sync.get("g_force_multiplier",   1.0))
+            effective_dose_rate = phase["dose_rate"] * rad_multiplier
+            print(f"\n[BRIDGE] ===== {phase['name']} ({phase['duration_h']}h) | rad×{rad_multiplier} g×{g_multiplier} =====")
+
             # 1. Load raw BioGears output
             cv_df_raw = twin.load_biogears_data(data_file)
-            
+
             # 2. Interpolate to target point count
             cv_df_interp = twin.interpolate_phase_data(cv_df_raw, target_points=phase["points"])
-            
+
             # 3. RUN BASELINE TRACK (No interventions)
-            cv_df_bsl = twin.apply_phase_physiology(cv_df_interp.copy(), phase["name"], meds_active=False)
-            cv_df_bsl = twin.simulate_radiation_event(cv_df_bsl, dose_rate=phase["dose_rate"], shielding_active=False)
+            cv_df_bsl = twin.apply_phase_physiology(cv_df_interp.copy(), phase["name"], meds_active=False, g_force_multiplier=g_multiplier)
+            cv_df_bsl = twin.simulate_radiation_event(cv_df_bsl, dose_rate=effective_dose_rate, shielding_active=False)
             cv_df_bsl["Absorbed_Dose"] = cv_df_bsl["Absorbed_Dose"] + cumulative_dose_bsl
             cv_df_bsl = twin.process_signals(cv_df_bsl)
             cv_df_bsl = twin.monitor_risks(cv_df_bsl)
-            
+
             # 4. RUN MITIGATED TRACK (Using selected strategies)
-            cv_df_mit = twin.apply_phase_physiology(cv_df_interp.copy(), phase["name"], meds_active=meds_select)
-            cv_df_mit = twin.simulate_radiation_event(cv_df_mit, dose_rate=phase["dose_rate"], shielding_active=shield_select)
+            cv_df_mit = twin.apply_phase_physiology(cv_df_interp.copy(), phase["name"], meds_active=meds_select, g_force_multiplier=g_multiplier)
+            cv_df_mit = twin.simulate_radiation_event(cv_df_mit, dose_rate=effective_dose_rate, shielding_active=shield_select)
             cv_df_mit["Absorbed_Dose"] = cv_df_mit["Absorbed_Dose"] + cumulative_dose_mit
             cv_df_mit = twin.process_signals(cv_df_mit)
             cv_df_mit = twin.monitor_risks(cv_df_mit)

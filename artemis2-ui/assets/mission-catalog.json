@@ -1,0 +1,719 @@
+{
+  "defaultMissionFolder": "chandrayaan3",
+  "views": {
+    "default": {
+      "laneOrder": [
+        "chandrayaan",
+        "artemis",
+        "apollo",
+        "lunar-orbiters",
+        "cislunar-pathfinders",
+        "international",
+        "deep-space",
+        "impacts-and-companions",
+        "other"
+      ],
+      "laneLabels": {
+        "chandrayaan": "Chandrayaan",
+        "artemis": "Artemis & Orion",
+        "apollo": "Apollo Trailblazers",
+        "lunar-orbiters": "Moon Mapping & Science",
+        "cislunar-pathfinders": "New Cislunar Paths",
+        "international": "Global Lunar Ambitions",
+        "deep-space": "Swingbys & Observatories",
+        "impacts-and-companions": "Impact Paths & Companion Craft",
+        "other": "More Missions"
+      },
+      "laneMembership": {
+        "chandrayaan": [
+          "chandrayaan1",
+          "chandrayaan2",
+          "chandrayaan3"
+        ],
+        "artemis": [
+          "artemis1",
+          "artemis2"
+        ],
+        "apollo": [
+          "apollo8-sivb",
+          "apollo9-sivb",
+          "apollo10-lm",
+          "apollo10-sivb",
+          "apollo11-sivb",
+          "apollo12-sivb"
+        ],
+        "lunar-orbiters": [
+          "lunarorbiter1",
+          "clementine",
+          "lunar-prospector",
+          "lro",
+          "ladee",
+          "lunar-trailblazer"
+        ],
+        "cislunar-pathfinders": [
+          "capstone",
+          "artemis",
+          "artemis-overview",
+          "artemis-lagrange",
+          "artemis-lunar-capture",
+          "lunar-flashlight",
+          "slim"
+        ],
+        "international": [
+          "smart1",
+          "selene",
+          "kplo-danuri",
+          "nozomi",
+          "juice"
+        ],
+        "deep-space": [
+          "isee3",
+          "wind",
+          "wmap",
+          "stereo",
+          "tess"
+        ],
+        "impacts-and-companions": [
+          "grail",
+          "grail-ss-stage",
+          "lcross-shepherd",
+          "lcross-centaur"
+        ]
+      }
+    },
+    "table": {
+      "defaultSortField": "title",
+      "defaultSortOrder": "asc"
+    },
+    "timeline": {
+      "groupBy": "startYear"
+    }
+  },
+  "missions": [
+    {
+      "folder": "chandrayaan1",
+      "title": "Chandrayaan 1",
+      "subtitle": "India - 2008",
+      "description": "India's first lunar mission with Moon Impact Probe timeline.",
+      "accent": "#ffa000",
+      "country": "India",
+      "startYear": 2008,
+      "endYear": 2008,
+      "order": 10,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "chandrayaan2",
+      "title": "Chandrayaan 2",
+      "subtitle": "India - 2019",
+      "description": "Orbiter and Vikram lander mission with descent timeline.",
+      "accent": "#ffa000",
+      "country": "India",
+      "startYear": 2019,
+      "endYear": 2019,
+      "order": 20,
+      "dimensions": {
+        "missionType": "Orbiter + Lander",
+        "craftClass": "Multi-Craft",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "chandrayaan3",
+      "title": "Chandrayaan 3",
+      "subtitle": "India - 2023",
+      "description": "South-polar lunar landing mission with propulsion module and Vikram.",
+      "accent": "#ffa000",
+      "country": "India",
+      "startYear": 2023,
+      "endYear": 2023,
+      "order": 30,
+      "dimensions": {
+        "missionType": "Lander + Propulsion Module",
+        "craftClass": "Multi-Craft",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "artemis1",
+      "title": "Artemis 1",
+      "subtitle": "United States - 2022",
+      "description": "Orion lunar test flight trajectory.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2022,
+      "endYear": 2022,
+      "order": 60,
+      "dimensions": {
+        "missionType": "Crewed Capsule",
+        "craftClass": "Capsule",
+        "crewProfile": "Human Program"
+      }
+    },
+    {
+      "folder": "artemis2",
+      "title": "Artemis 2",
+      "subtitle": "United States - 2026",
+      "description": "First crewed Artemis Orion lunar flyby mission.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2026,
+      "endYear": 2026,
+      "order": 65,
+      "dimensions": {
+        "missionType": "Crewed Capsule",
+        "craftClass": "Capsule",
+        "crewProfile": "Human Program"
+      }
+    },
+    {
+      "folder": "apollo8-sivb",
+      "title": "Apollo 8 S-IVB",
+      "subtitle": "United States - 1968",
+      "description": "Saturn V third stage post-separation trajectory.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1968,
+      "endYear": 1968,
+      "order": 70,
+      "dimensions": {
+        "missionType": "Third Stage",
+        "craftClass": "Stage",
+        "crewProfile": "Human Program"
+      }
+    },
+    {
+      "folder": "apollo9-sivb",
+      "title": "Apollo 9 S-IVB",
+      "subtitle": "United States - 1969",
+      "description": "S-IVB translunar trajectory reconstruction.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1969,
+      "endYear": 1969,
+      "order": 80,
+      "dimensions": {
+        "missionType": "Third Stage",
+        "craftClass": "Stage",
+        "crewProfile": "Human Program"
+      }
+    },
+    {
+      "folder": "apollo10-lm",
+      "title": "Apollo 10 LM Snoopy",
+      "subtitle": "United States - 1969",
+      "description": "Lunar Module dress rehearsal descent profile.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1969,
+      "endYear": 1969,
+      "order": 90,
+      "dimensions": {
+        "missionType": "Lunar Module",
+        "craftClass": "Lunar Module",
+        "crewProfile": "Human Program"
+      }
+    },
+    {
+      "folder": "apollo10-sivb",
+      "title": "Apollo 10 S-IVB",
+      "subtitle": "United States - 1969",
+      "description": "S-IVB third-stage mission trajectory.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1969,
+      "endYear": 1969,
+      "order": 100,
+      "dimensions": {
+        "missionType": "Third Stage",
+        "craftClass": "Stage",
+        "crewProfile": "Human Program"
+      }
+    },
+    {
+      "folder": "apollo11-sivb",
+      "title": "Apollo 11 S-IVB",
+      "subtitle": "United States - 1969",
+      "description": "Third-stage trajectory during first Moon landing mission.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1969,
+      "endYear": 1969,
+      "order": 110,
+      "dimensions": {
+        "missionType": "Third Stage",
+        "craftClass": "Stage",
+        "crewProfile": "Human Program"
+      }
+    },
+    {
+      "folder": "apollo12-sivb",
+      "title": "Apollo 12 S-IVB",
+      "subtitle": "United States - 1969",
+      "description": "S-IVB translunar and post-impact trajectory.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1969,
+      "endYear": 1969,
+      "order": 120,
+      "dimensions": {
+        "missionType": "Third Stage",
+        "craftClass": "Stage",
+        "crewProfile": "Human Program"
+      }
+    },
+    {
+      "folder": "lunarorbiter1",
+      "title": "Lunar Orbiter 1",
+      "subtitle": "United States - 1966",
+      "description": "NASA reconnaissance orbiter used to scout Apollo landing sites.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1966,
+      "endYear": 1966,
+      "order": 125,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "clementine",
+      "title": "Clementine",
+      "subtitle": "United States - 1994",
+      "description": "Lunar mapping mission arc.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1994,
+      "endYear": 1994,
+      "order": 130,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "isee3",
+      "title": "ISEE-3 / ICE",
+      "subtitle": "United States - 1978",
+      "description": "Earth-return lunar encounter during the ICE recovery campaign.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1978,
+      "endYear": 2014,
+      "order": 132,
+      "dimensions": {
+        "missionType": "Flyby",
+        "craftClass": "Observatory",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "wind",
+      "title": "Wind",
+      "subtitle": "United States - 1994",
+      "description": "Double-lunar swingby phase of NASA's Wind observatory.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1994,
+      "endYear": 1995,
+      "order": 135,
+      "dimensions": {
+        "missionType": "Observatory",
+        "craftClass": "Observatory",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "hgs1",
+      "disabled": true,
+      "title": "HGS-1",
+      "subtitle": "United States - 1997",
+      "description": "Commercial-satellite rescue trajectory with twin lunar flybys.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1997,
+      "endYear": 1998,
+      "order": 138,
+      "dimensions": {
+        "missionType": "Flyby",
+        "craftClass": "Satellite",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "lunar-prospector",
+      "title": "Lunar Prospector",
+      "subtitle": "United States - 1998",
+      "description": "Lunar polar mapping and science mission.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 1998,
+      "endYear": 1998,
+      "order": 140,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "nozomi",
+      "title": "Nozomi",
+      "subtitle": "Japan - 1998",
+      "description": "Replanned Earth-departure arc after two lunar swingbys.",
+      "accent": "#74a5ff",
+      "country": "Japan",
+      "startYear": 1998,
+      "endYear": 1999,
+      "order": 142,
+      "dimensions": {
+        "missionType": "Flyby",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "wmap",
+      "title": "WMAP",
+      "subtitle": "United States - 2001",
+      "description": "Lunar swingby and transfer to the Earth-Moon-Sun L2 point.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2001,
+      "endYear": 2001,
+      "order": 145,
+      "dimensions": {
+        "missionType": "L2 Observatory",
+        "craftClass": "Observatory",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "smart1",
+      "title": "SMART-1",
+      "subtitle": "ESA - 2003",
+      "description": "Solar-electric lunar orbiter with a long spiral transfer and low-altitude science orbit.",
+      "accent": "#88c0ff",
+      "country": "ESA",
+      "startYear": 2003,
+      "endYear": 2006,
+      "order": 146,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "stereo",
+      "title": "STEREO",
+      "subtitle": "United States - 2006",
+      "description": "Twin heliophysics spacecraft during their lunar redirect flybys.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2006,
+      "endYear": 2007,
+      "order": 147,
+      "dimensions": {
+        "missionType": "Twin Observatories",
+        "craftClass": "Multi-Craft",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "selene",
+      "title": "SELENE / Kaguya",
+      "subtitle": "Japan - 2007",
+      "description": "JAXA lunar mapping orbiter with long-duration polar science operations.",
+      "accent": "#74a5ff",
+      "country": "Japan",
+      "startYear": 2007,
+      "endYear": 2009,
+      "order": 149,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "artemis",
+      "title": "THEMIS-ARTEMIS",
+      "subtitle": "United States - 2007-2011",
+      "description": "Twin former THEMIS probes retargeted through Earth-Moon L1/L2 operations into lunar orbit.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2007,
+      "endYear": 2011,
+      "order": 146,
+      "dimensions": {
+        "missionType": "Twin Orbiters",
+        "craftClass": "Multi-Craft",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "artemis-overview",
+      "title": "THEMIS-ARTEMIS Overview",
+      "subtitle": "United States - 2007-2011",
+      "description": "Low-cadence full-arc view from THEMIS launch through the twin ARTEMIS lunar captures.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2007,
+      "endYear": 2011,
+      "order": 147,
+      "dimensions": {
+        "missionType": "Twin Orbiters",
+        "craftClass": "Multi-Craft",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "artemis-lagrange",
+      "title": "THEMIS-ARTEMIS Lagrange Transfer",
+      "subtitle": "United States - 2010",
+      "description": "Focused Earth-Moon L1/L2 transfer window for the repurposed THEMIS probes.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2010,
+      "endYear": 2010,
+      "order": 148,
+      "dimensions": {
+        "missionType": "Twin Orbiters",
+        "craftClass": "Multi-Craft",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "artemis-lunar-capture",
+      "title": "THEMIS-ARTEMIS Lunar Capture",
+      "subtitle": "United States - 2011",
+      "description": "Paired 2011 lunar-orbit capture window for ARTEMIS-P1 and ARTEMIS-P2.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2011,
+      "endYear": 2011,
+      "order": 149,
+      "dimensions": {
+        "missionType": "Twin Orbiters",
+        "craftClass": "Multi-Craft",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "lro",
+      "title": "LRO",
+      "subtitle": "United States - 2009",
+      "description": "Lunar Reconnaissance Orbiter mission segment.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2009,
+      "endYear": 2009,
+      "order": 150,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "lcross-shepherd",
+      "title": "LCROSS Shepherd",
+      "subtitle": "United States - 2009",
+      "description": "Shepherding spacecraft impact sequence.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2009,
+      "endYear": 2009,
+      "order": 160,
+      "dimensions": {
+        "missionType": "Impactor",
+        "craftClass": "Impactor",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "lcross-centaur",
+      "title": "LCROSS Centaur",
+      "subtitle": "United States - 2009",
+      "description": "Centaur upper-stage impact segment.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2009,
+      "endYear": 2009,
+      "order": 170,
+      "dimensions": {
+        "missionType": "Impactor",
+        "craftClass": "Impactor",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "grail-ss-stage",
+      "title": "GRAIL SS Stage",
+      "subtitle": "United States - 2011",
+      "description": "GRAIL support-stage trajectory segment.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2011,
+      "endYear": 2011,
+      "order": 180,
+      "dimensions": {
+        "missionType": "Second Stage",
+        "craftClass": "Stage",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "grail",
+      "title": "GRAIL",
+      "subtitle": "United States - 2012",
+      "description": "Twin-spacecraft gravity mission with Ebb and Flow.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2012,
+      "endYear": 2012,
+      "order": 190,
+      "dimensions": {
+        "missionType": "Twin Orbiters",
+        "craftClass": "Multi-Craft",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "ladee",
+      "title": "LADEE",
+      "subtitle": "United States - 2014",
+      "description": "Lunar atmosphere and dust environment mission.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2014,
+      "endYear": 2014,
+      "order": 210,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "tess",
+      "title": "TESS",
+      "subtitle": "United States - 2018",
+      "description": "Lunar flyby and transfer into the stable 2:1 resonance science orbit.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2018,
+      "endYear": 2018,
+      "order": 215,
+      "dimensions": {
+        "missionType": "Observatory",
+        "craftClass": "Observatory",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "capstone",
+      "title": "CAPSTONE",
+      "subtitle": "United States - 2022",
+      "description": "Cislunar NRHO pathfinder mission.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2022,
+      "endYear": 2022,
+      "order": 220,
+      "dimensions": {
+        "missionType": "NRHO Pathfinder",
+        "craftClass": "Pathfinder",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "lunar-flashlight",
+      "title": "Lunar Flashlight",
+      "subtitle": "United States - 2022",
+      "description": "Smallsat mission targeting polar water-ice measurements.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2022,
+      "endYear": 2023,
+      "order": 230,
+      "dimensions": {
+        "missionType": "CubeSat",
+        "craftClass": "CubeSat",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "kplo-danuri",
+      "title": "KPLO Danuri",
+      "subtitle": "South Korea - 2022",
+      "description": "Korea Pathfinder Lunar Orbiter mission segment.",
+      "accent": "#65a7ff",
+      "country": "South Korea",
+      "startYear": 2022,
+      "endYear": 2022,
+      "order": 240,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "juice",
+      "title": "JUICE",
+      "subtitle": "ESA - 2023",
+      "description": "Earth-Moon gravity assist on the way to Jupiter and the Galilean moons.",
+      "accent": "#88c0ff",
+      "country": "ESA",
+      "startYear": 2023,
+      "endYear": 2024,
+      "order": 245,
+      "dimensions": {
+        "missionType": "Flyby",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "slim",
+      "title": "SLIM",
+      "subtitle": "Japan - 2023",
+      "description": "Smart Lander for Investigating Moon mission profile.",
+      "accent": "#74a5ff",
+      "country": "Japan",
+      "startYear": 2023,
+      "endYear": 2024,
+      "order": 250,
+      "dimensions": {
+        "missionType": "Lander",
+        "craftClass": "Lander",
+        "crewProfile": "Robotic"
+      }
+    },
+    {
+      "folder": "lunar-trailblazer",
+      "title": "Lunar Trailblazer",
+      "subtitle": "United States - 2025",
+      "description": "Lunar water mapping orbiter trajectory segment.",
+      "accent": "#4a90d9",
+      "country": "United States",
+      "startYear": 2025,
+      "endYear": 2025,
+      "order": 260,
+      "dimensions": {
+        "missionType": "Orbiter",
+        "craftClass": "Orbiter",
+        "crewProfile": "Robotic"
+      }
+    }
+  ]
+}

@@ -98,102 +98,86 @@ def interpolate_phase_data(cv_data, target_points=200):
 #   • Microgravity fluid shift: MAP drops 8-15 mmHg over first 24h (NASA HRP)
 #   • Van Allen: Stress awareness causes HR +5-10 BPM
 #   • Deep space coast: Deconditioning HR drops 3-7 BPM (Harridge & Lazarus 2017)
+# Updated to match kvsankar/moon-mission Artemis II data — was: 7 phases (LEO/HEO, Van Allen ×2, TLI, Flyby, TEI, Reentry)
+# kvsankar defines 5 phases via timelinePhases.items in assets/artemis2/data/config.json5.
+# Van Allen belt transits are NOT separate kvsankar phases — they occur within earth-orbit
+# (outbound, near TLI) and return-coast (inbound, near CSM sep). Physiology is adjusted
+# to reflect these embedded transitions.
 PHASE_PHYSIOLOGY = {
-    "PHASE 1: LEO/HEO": {
-        # Launch: 3g forces, then decay as crew settles into orbit over 24h
-        "hr_profile":   "launch_decay",   # spike then settle
-        "hr_peak":      +22,              # +22 BPM at launch
-        "hr_end":       +4,               # +4 BPM at end of LEO
+    "PHASE 1: LAUNCH & EARTH ORBIT": {
+        # kvsankar: missionStart → tli (0s – 90840s, ~25.2h)
+        # Launch 3g spike, MECO microgravity onset, Van Allen outbound at phase end.
+        "hr_profile":   "launch_decay",
+        "hr_peak":      +22,   # BPM spike at launch (3g)
+        "hr_end":       +6,    # elevated at TLI — Van Allen transit + anticipatory stress
         "map_peak":     +18,
-        "map_end":      +3,
-        "resp_peak":    +6,
-        "resp_end":     +1,
-        "spo2_peak":    -1.2,
-        "spo2_end":     -0.2,
-        "note":         "Launch g-forces (3g peak), crew stress, then orbital stabilization",
-    },
-    "PHASE 2: OUTBOUND VAN ALLEN": {
-        # Short transit (~1h), elevated stress, some radiation awareness
-        "hr_profile":   "sustained",
-        "hr_peak":      +10,
-        "hr_end":       +8,
-        "map_peak":     +6,
         "map_end":      +5,
-        "resp_peak":    +3,
+        "resp_peak":    +6,
         "resp_end":     +2,
-        "spo2_peak":    -0.4,
-        "spo2_end":     -0.3,
-        "note":         "Radiation belt transit, elevated alertness/stress",
+        "spo2_peak":    -1.2,
+        "spo2_end":     -0.4,
+        "note":         "Launch g-forces (3g peak), MECO microgravity onset, Van Allen outbound near TLI",
     },
-    "PHASE 3: TRANS-LUNAR COAST": {
-        # 4-day coast: microgravity fluid shift, HR drops, MAP drops
-        "hr_profile":   "deconditioning",  # gradual decline
-        "hr_peak":      +3,                # starts slightly elevated
-        "hr_end":       -5,                # ends lower due to microgravity
-        "map_peak":     -5,
-        "map_end":      -12,               # fluid shift to upper body, baroreceptor adaptation
+    "PHASE 2: OUTBOUND TRANSLUNAR COAST": {
+        # kvsankar: tli → lunarSoiEntry (90840s – 371012s, ~77.8h)
+        # Microgravity deconditioning over ~3 days; OTC burns are trivial stressors.
+        "hr_profile":   "deconditioning",
+        "hr_peak":      +2,    # slightly elevated post-Van Allen
+        "hr_end":       -5,
+        "map_peak":     -4,
+        "map_end":      -12,
         "resp_peak":    -1,
         "resp_end":     -2,
         "spo2_peak":    +0.1,
-        "spo2_end":     +0.3,              # slightly improved in microgravity
-        "note":         "Microgravity adaptation: cephalad fluid shift, HR/MAP reduction",
+        "spo2_end":     +0.3,
+        "note":         "Deep space coast — microgravity fluid shift and cardiovascular deconditioning",
     },
-    "PHASE 4: LUNAR FLYBY": {
-        # 7-hour close approach: crew activity, excitement, manual maneuvers
-        "hr_profile":   "bump",            # brief rise then return
-        "hr_peak":      +8,
-        "hr_end":       +2,
-        "map_peak":     +5,
+    "PHASE 3: LUNAR FLYBY": {
+        # kvsankar: lunarSoiEntry → lunarSoiExit (371012s – 496080s, ~34.7h)
+        # Closest approach at ~61% of the phase; eclipse and psychological stress.
+        "hr_profile":   "bump",
+        "hr_peak":      +10,   # peak at closest approach (8,282 km)
+        "hr_end":       +1,
+        "map_peak":     +6,
         "map_end":      +1,
-        "resp_peak":    +2,
+        "resp_peak":    +3,
         "resp_end":     +1,
-        "spo2_peak":    -0.1,
+        "spo2_peak":    -0.2,
         "spo2_end":     0.0,
-        "note":         "Closest lunar approach, crew activity, manual systems checks",
+        "note":         "Lunar SOI coast + closest approach + Earthrise + eclipse + SOI exit",
     },
-    "PHASE 5: TRANS-EARTH COAST": {
-        # Another 4-day coast: continued deconditioning, sleep disruption
+    "PHASE 4: RETURN COAST": {
+        # kvsankar: lunarSoiExit → serviceModuleSeparation (496080s – 781080s, ~79.2h)
+        # Heavier deconditioning (cumulative); Van Allen inbound in final hours.
         "hr_profile":   "deconditioning",
-        "hr_peak":      -3,
-        "hr_end":       -7,
-        "map_peak":     -10,
-        "map_end":      -15,               # ~8-15 mmHg lower (established literature)
-        "resp_peak":    -2,
-        "resp_end":     -3,
-        "spo2_peak":    +0.2,
-        "spo2_end":     +0.4,
-        "note":         "Extended microgravity deconditioning, sleep disruption accumulates",
-    },
-    "PHASE 6: INBOUND VAN ALLEN": {
-        # Pre-reentry Van Allen + anticipatory stress
-        "hr_profile":   "sustained",
-        "hr_peak":      +12,
-        "hr_end":       +15,               # stress rising toward reentry
-        "map_peak":     +8,
-        "map_end":      +10,
-        "resp_peak":    +4,
-        "resp_end":     +5,
-        "spo2_peak":    -0.4,
-        "spo2_end":     -0.5,
-        "note":         "Inbound Van Allen + pre-reentry stress, suit-up procedures",
-    },
-    "PHASE 7: RE-ENTRY": {
-        # Reentry: 4g forces, extreme stress, then splashdown relief
-        "hr_profile":   "reentry",         # spike to peak, hold, then drop at splashdown
-        "hr_peak":      +38,               # ~110 BPM during 4g reentry
-        "hr_end":       +5,                # relief after splashdown
-        "map_peak":     +30,
+        "hr_peak":      -2,    # already deconditioned from outbound
+        "hr_end":       +8,    # late rise: inbound Van Allen + pre-reentry suit-up stress
+        "map_peak":     -8,
         "map_end":      +5,
+        "resp_peak":    -2,
+        "resp_end":     +3,
+        "spo2_peak":    +0.2,
+        "spo2_end":     -0.4,
+        "note":         "Deconditioned return + Van Allen inbound + pre-reentry anticipation",
+    },
+    "PHASE 5: ENTRY & RECOVERY": {
+        # kvsankar: serviceModuleSeparation → finalPowerDown (781080s – 784020s, ~49 min)
+        # CM sep → 4g reentry → drogue/mains → splashdown → power down.
+        "hr_profile":   "reentry",
+        "hr_peak":      +40,   # ~110 BPM peak during 4g reentry (Buckey 2006)
+        "hr_end":       +4,    # rapid relief post-splashdown
+        "map_peak":     +32,
+        "map_end":      +4,
         "resp_peak":    +10,
         "resp_end":     +2,
         "spo2_peak":    -2.5,
         "spo2_end":     -0.5,
-        "note":         "4g reentry deceleration, plasma blackout, splashdown",
+        "note":         "4g reentry deceleration, plasma blackout, drogue/mains, Pacific splashdown",
     },
 }
 
 
-def apply_phase_physiology(cv_data, phase_name, meds_active=False):
+def apply_phase_physiology(cv_data, phase_name, meds_active=False, g_force_multiplier: float = 1.0):
     """
     Apply phase-specific physiological modifiers to the baseline BioGears data.
     Creates realistic spaceflight vitals by overlaying mission-appropriate stressors.
@@ -239,6 +223,11 @@ def apply_phase_physiology(cv_data, phase_name, meds_active=False):
         resp_delta = params["resp_end"] + (params["resp_peak"] - params["resp_end"]) * envelope
         spo2_delta = params["spo2_end"] + (params["spo2_peak"] - params["spo2_end"]) * envelope
 
+    # Scale by g-force multiplier from animation sync (default 1.0)
+    if g_force_multiplier != 1.0:
+        hr_delta   *= g_force_multiplier
+        map_delta  *= g_force_multiplier
+
     # Apply medication attenuation if active
     # Radioprotectants and stress-limiters dampen the cardiovascular response
     if meds_active:
@@ -273,14 +262,15 @@ def apply_phase_physiology(cv_data, phase_name, meds_active=False):
 
 # NASA reference dose rates (Sv/s) — from HERA instrument data on Artemis I
 # and published literature (Zeitlin et al. 2013, MSL RAD data as proxy)
+# Updated to match kvsankar/moon-mission Artemis II data — was: 7 phases
+# Dose rates (Sv/s) per kvsankar 5-phase structure.
+# Sources: Artemis I HERA data, Zeitlin et al. 2013 (MSL RAD), NASA HRP.
 PHASE_DOSE_RATES_SV_PER_S = {
-    "PHASE 1: LEO/HEO":           5.787e-8,   # ~5 μSv/hr in LEO (GCR + trapped)
-    "PHASE 2: OUTBOUND VAN ALLEN": 2.778e-6,  # ~10 mSv/hr peak in outer belt
-    "PHASE 3: TRANS-LUNAR COAST":  1.736e-7,  # ~0.625 mSv/hr deep space GCR
-    "PHASE 4: LUNAR FLYBY":        1.736e-7,  # similar to transit, no shielding
-    "PHASE 5: TRANS-EARTH COAST":  1.736e-7,  # same as outbound coast
-    "PHASE 6: INBOUND VAN ALLEN":  2.778e-6,  # same as outbound Van Allen
-    "PHASE 7: RE-ENTRY":           1.389e-8,  # <0.05 μSv/hr — atmosphere shields
+    "PHASE 1: LAUNCH & EARTH ORBIT":      5.787e-8,  # LEO GCR + trapped protons (~208 μSv/hr)
+    "PHASE 2: OUTBOUND TRANSLUNAR COAST": 2.0e-7,    # Van Allen outbound + deep space GCR composite
+    "PHASE 3: LUNAR FLYBY":               1.736e-7,  # Deep space GCR (~625 μSv/hr)
+    "PHASE 4: RETURN COAST":              2.0e-7,    # GCR + Van Allen inbound near end
+    "PHASE 5: ENTRY & RECOVERY":          1.389e-8,  # Atmosphere shields — <50 μSv/hr
 }
 
 def simulate_radiation_event(cv_data, event_start_time=0, event_duration=999999, dose_rate=2.777e-10, shielding_active=False):

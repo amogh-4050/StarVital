@@ -1,0 +1,16 @@
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+**/*.pyo
+*.egg-info
+.venv
+venv
+frontend/node_modules
+frontend/dist
+backend/mission_results
+backend/*.csv
+backend/*.png
+backend/*.log
+*.md
+.code-review-graph

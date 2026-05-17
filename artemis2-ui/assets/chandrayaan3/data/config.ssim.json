@@ -1,0 +1,47 @@
+{
+  "ui": {
+    "headerBlurbAutoCollapseEnabled": false,
+    "desktopChromeAutoHideEnabled": false,
+    "cameraDefaults": {
+      "lunar": {
+        "desktop": {
+          "nonGeoOverride": true,
+          "positionScale": { "x": -0.0104166667, "y": -0.0104166667, "z": -0.0104166667 }
+        },
+        "mobile": {
+          "nonGeoOverride": true,
+          "positionScale": { "x": -0.0104166667, "y": -0.0104166667, "z": -0.0104166667 }
+        }
+      }
+    },
+    "viewDefaults": {
+      "orbitStyle": "classic",
+      "viewOrbit": true,
+      "viewOrbitDescent": true,
+      "viewSky": false,
+      "viewAuxiliaryPanels": false,
+      "viewMoonSOI": false,
+      "viewMoonHillSphere": false,
+      "viewBodyHalos": false,
+      "relativeDefaultPlaneSelection": "DEFAULT"
+    },
+    "testDefaultsByOrigin": {
+      "earth": {
+        "viewXYZAxes": true,
+        "viewPoles": true,
+        "viewPolarAxes": true
+      },
+      "moon": {
+        "viewXYZAxes": true,
+        "viewPoles": true,
+        "viewPolarAxes": true
+      },
+      "relative": {
+        "viewXYZAxes": false,
+        "viewPoles": false,
+        "viewPolarAxes": false
+      }
+    }
+  }
+}
+

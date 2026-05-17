@@ -1,0 +1,1933 @@
+/* Copyright (c) 2013-2024 Sankaranarayanan Viswanathan. All rights reserved. */
+
+/*
+ * The ingredients here are made from several sources:
+ *
+ * toggle buttons - http://stackoverflow.com/a/309318
+ * sticky footer - cleanstickyfooter - https://code.google.com/p/cleanstickyfooter/
+ *
+ */
+
+/*
+  Page structure:
+
+    wrapper
+        header
+            navbar
+            settings-panel
+            control-panel
+
+        content-wrapper
+            banner
+            progressbar
+            zoom-panel
+            stats
+            svg-wrapper
+            canvas-wrapper
+                canvas
+        footer-wrapper
+            footer-inner-wrapper
+*/
+
+:root {
+    --ui-bg-0: #060b12;
+    --ui-surface-1: rgba(15, 23, 36, 0.88);
+    --ui-surface-2: rgba(21, 32, 51, 0.92);
+    --ui-border-1: rgba(255, 255, 255, 0.14);
+    --ui-border-2: rgba(255, 255, 255, 0.24);
+    --ui-text-1: #e8eef8;
+    --ui-text-2: #a9b4c7;
+    --ui-accent-1: #4d8dff;
+    --ui-accent-2: #2f6fe6;
+    --ui-annotation-accent: #79abff;
+    --ui-annotation-accent-soft: rgba(77, 141, 255, 0.22);
+    --ui-radius-sm: 8px;
+    --ui-radius-md: 10px;
+    --ui-focus: rgba(100, 164, 255, 0.75);
+    --ui-font-sans: "IBM Plex Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --ui-font-condensed: "IBM Plex Sans Condensed", "Arial Narrow", "Segoe UI", Arial, sans-serif;
+    --ui-font-mono: "IBM Plex Mono", "Cascadia Code", "Lucida Console", monospace;
+    --ui-type-micro: 8px;
+    --ui-type-label: 9px;
+    --ui-type-control: 10px;
+    --ui-type-body-sm: 11px;
+    --ui-type-body: 12px;
+    --ui-type-body-lg: 13px;
+    --ui-type-title-sm: 16px;
+    --ui-tracking-label: 0.05em;
+    --ui-tracking-kicker: 0.08em;
+    --timeline-dock-height: 94px;
+    --timeline-dock-offset: 6px;
+    --control-panel-visual-height: 0px;
+}
+
+html, body {
+    height: 100%;
+    margin: 0px;
+    padding: 0px;
+}
+
+body {
+    background-color: var(--ui-bg-0);
+    color: #B3B3B3;
+    font-size: x-small;
+    font-family: var(--ui-font-sans);
+    touch-action: pan-x pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -ms-user-select: none;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+.header {
+    position: relative;
+    z-index: 2;
+    align-self: stretch;
+    width: 100%;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.header:has(#surface-points-controls-panel:not([hidden])) {
+    z-index: 2147483000;
+}
+
+.navbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 8px;
+}
+
+/* .navbar button { padding-right: 10px; margin-right: 10px; } */
+.blurb {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.blurb__row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+}
+
+.blurb__row .mission-breadcrumb {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.blurb__details {
+    display: grid;
+    gap: 2px;
+    margin-top: 2px;
+    max-height: 96px;
+    overflow: hidden;
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+        max-height 0.24s ease,
+        margin-top 0.18s ease,
+        opacity 0.18s ease,
+        transform 0.18s ease;
+}
+
+.blurb--compact .blurb__details {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+    transform: translateY(-4px);
+    pointer-events: none;
+}
+
+.blurb h2,
+.blurb p {
+    padding: 0;
+    margin: 0;
+}
+
+.blurb__toggle {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    min-height: 24px;
+    padding: 0 10px;
+    border: 1px solid rgba(100, 130, 180, 0.44);
+    border-radius: 999px;
+    background: rgba(10, 18, 32, 0.58);
+    color: #dbe7ff;
+    font-family: var(--ui-font-condensed);
+    font-size: var(--ui-type-control);
+    font-weight: 700;
+    letter-spacing: var(--ui-tracking-label);
+    line-height: 1;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.blurb__toggle:hover {
+    background: rgba(45, 75, 125, 0.28);
+    border-color: rgba(120, 170, 255, 0.72);
+}
+
+.blurb__toggle:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blurb__details,
+    .blurb__toggle {
+        transition: none;
+    }
+}
+
+.settings-panel {
+    display: none;
+    pointer-events: all;
+    font-family: var(--ui-font-condensed);
+    color: var(--ui-text-1);
+    background: var(--ui-surface-2);
+    border: 1px solid var(--ui-border-1);
+    border-radius: var(--ui-radius-md);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    width: 320px;
+    min-width: 276px;
+    max-width: min(92vw, 332px);
+}
+
+.settings-dialog .ui-dialog-content {
+    padding: 0;
+}
+
+.settings-panel fieldset {
+    float: none;
+}
+
+#settings-panel-button {
+    position: relative;
+    z-index: 20;
+    height: 30px;
+    min-width: 36px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid var(--ui-border-1);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-1);
+    color: var(--ui-text-1);
+    font-family: var(--ui-font-condensed);
+    font-size: var(--ui-type-body-sm);
+    font-weight: 700;
+    letter-spacing: var(--ui-tracking-kicker);
+    text-transform: none;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#settings-panel-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#settings-panel-button:hover {
+    background: rgba(19, 31, 50, 0.94);
+    border-color: rgba(77, 141, 255, 0.5);
+}
+
+#settings-panel-button:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+}
+
+#settings-panel-button.is-open {
+    background: rgba(77, 141, 255, 0.18);
+    border-color: rgba(121, 171, 255, 0.66);
+}
+
+#header-pill-strip {
+    --header-pill-toggle-lane: 24px;
+    --header-pill-group-label-color: rgba(142, 166, 202, 0.72);
+    --header-pill-current-color: #7fe3ff;
+    --header-pill-launcher-color: #b8d48a;
+    --header-pill-launcher-border: rgba(184, 212, 138, 0.58);
+    --header-pill-launcher-bg: rgba(118, 150, 74, 0.16);
+    pointer-events: all;
+    display: grid;
+    grid-template-rows: auto auto auto;
+    row-gap: 5px;
+    width: 100%;
+    box-sizing: border-box;
+    padding:
+        5px calc(8px + var(--header-pill-toggle-lane))
+        3px calc(8px + var(--header-pill-toggle-lane));
+    position: relative;
+}
+
+.header-pill-strip__toggle {
+    position: absolute;
+    left: 4px;
+    top: 5px;
+    bottom: 3px;
+    width: 22px;
+    border: 1px solid rgba(100, 130, 180, 0.44);
+    border-radius: 12px;
+    background: rgba(10, 18, 32, 0.82);
+    color: #dbe7ff;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    z-index: 2;
+}
+
+.header-pill-strip__toggle:hover {
+    background: rgba(45, 75, 125, 0.28);
+    border-color: rgba(120, 170, 255, 0.72);
+}
+
+.header-pill-strip__toggle:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+}
+
+#header-pill-strip.header-pill-strip--collapsed {
+    grid-template-rows: 0 0 0;
+    row-gap: 0;
+    min-height: 40px;
+    padding-bottom: 0;
+}
+
+#header-pill-strip.header-pill-strip--collapsed .header-pill-strip__row {
+    display: none;
+}
+
+.header-pill-strip__row {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.header-pill-strip__spacer {
+    display: none;
+    pointer-events: none;
+    user-select: none;
+    visibility: hidden;
+}
+
+.header-pill-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    position: relative;
+}
+
+#header-pill-strip.header-pill-strip--groups-expanded .header-pill-group,
+.header-pill-group:focus-within {
+    z-index: 44;
+}
+
+.header-pill-group--secondary {
+    flex: 0 0 auto;
+}
+
+.header-pill-group--zoom:has(#desktop-main-fov[hidden]) {
+    display: none;
+}
+
+.header-pill-group__label {
+    color: var(--header-pill-group-label-color);
+    font-family: var(--ui-font-condensed);
+    font-size: var(--ui-type-control);
+    font-weight: 700;
+    letter-spacing: var(--ui-tracking-label);
+    text-transform: uppercase;
+    opacity: 0.78;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.header-pill-segment {
+    display: inline-grid;
+    grid-template-columns: repeat(7, minmax(0, max-content));
+    align-items: center;
+    gap: 1px;
+    padding: 1px;
+    border: 1px solid rgba(100, 130, 180, 0.44);
+    border-radius: 999px;
+    background: rgba(10, 18, 32, 0.82);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.header-pill-segment--single {
+    grid-template-columns: minmax(0, max-content);
+}
+
+.header-pill-segment__btn {
+    height: 21px;
+    min-width: 36px;
+    padding: 0 7px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: #aebbd2;
+    font-family: var(--ui-font-condensed);
+    font-size: var(--ui-type-label);
+    font-weight: 700;
+    letter-spacing: var(--ui-tracking-label);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+#header-pill-strip:not(.header-pill-strip--groups-expanded) .header-pill-group:not(.header-pill-group--panels):not(:focus-within) .header-pill-segment__btn {
+    display: none;
+}
+
+#header-pill-strip:not(.header-pill-strip--groups-expanded) .header-pill-group:not(.header-pill-group--panels):not(:focus-within) .header-pill-segment__btn.is-active,
+#header-pill-strip:not(.header-pill-strip--groups-expanded) .header-pill-group:not(.header-pill-group--panels):not(:focus-within) .header-pill-segment__btn.is-open,
+#header-pill-strip:not(.header-pill-strip--groups-expanded) .header-pill-group:not(.header-pill-group--panels):not(:focus-within) .header-pill-segment__btn[aria-pressed="true"],
+#header-pill-strip:not(.header-pill-strip--groups-expanded) .header-pill-group:not(.header-pill-group--panels):not(:focus-within) .header-pill-segment__btn[aria-expanded="true"],
+#header-pill-strip:not(.header-pill-strip--groups-expanded) .header-pill-group--choice:not(:focus-within) .header-pill-segment:not(:has(.header-pill-segment__btn.is-active, .header-pill-segment__btn.is-open, .header-pill-segment__btn[aria-pressed="true"], .header-pill-segment__btn[aria-expanded="true"])) .header-pill-segment__btn:first-of-type {
+    display: block;
+}
+
+.header-pill-segment__btn:hover {
+    color: #dbe7ff;
+    background: rgba(45, 75, 125, 0.28);
+}
+
+.header-pill-segment__btn:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+}
+
+.header-pill-segment__btn.is-active,
+.header-pill-segment__btn[aria-pressed="true"],
+.header-pill-segment__btn.is-open,
+.header-pill-segment__btn[aria-expanded="true"] {
+    background: rgba(77, 141, 255, 0.22);
+    border-color: rgba(120, 170, 255, 0.72);
+    color: var(--header-pill-current-color);
+    text-shadow: 0 0 10px rgba(127, 227, 255, 0.3);
+}
+
+.header-pill-segment__btn:disabled,
+.header-pill-segment__btn[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: rgba(10, 18, 32, 0.55);
+    border-color: rgba(100, 130, 180, 0.26);
+    color: rgba(174, 187, 210, 0.72);
+}
+
+.header-pill-group--choice .header-pill-segment__btn.is-active[aria-disabled="true"],
+.header-pill-group--choice .header-pill-segment__btn[aria-pressed="true"][aria-disabled="true"] {
+    opacity: 1 !important;
+    background: rgba(77, 141, 255, 0.22);
+    border-color: rgba(120, 170, 255, 0.72);
+    color: var(--header-pill-current-color);
+    text-shadow: 0 0 10px rgba(127, 227, 255, 0.3);
+}
+
+.header-toggle-pill {
+    height: 21px;
+    padding: 0 9px;
+    border: 1px solid rgba(100, 130, 180, 0.44);
+    border-radius: 999px;
+    background: rgba(10, 18, 32, 0.82);
+    color: #aebbd2;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.header-toggle-pill:hover {
+    color: #dbe7ff;
+    background: rgba(45, 75, 125, 0.28);
+}
+
+.header-toggle-pill:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+}
+
+.header-toggle-pill[aria-pressed="true"] {
+    background: rgba(77, 141, 255, 0.22);
+    border-color: rgba(120, 170, 255, 0.72);
+    color: var(--header-pill-current-color);
+    text-shadow: 0 0 10px rgba(127, 227, 255, 0.3);
+}
+
+.header-toggle-pill.is-open,
+.header-toggle-pill[aria-expanded="true"] {
+    background: rgba(77, 141, 255, 0.22);
+    border-color: rgba(120, 170, 255, 0.72);
+    color: var(--header-pill-current-color);
+    text-shadow: 0 0 10px rgba(127, 227, 255, 0.3);
+}
+
+.header-toggle-pill:disabled,
+.header-toggle-pill[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: rgba(10, 18, 32, 0.55);
+    border-color: rgba(100, 130, 180, 0.26);
+    color: rgba(174, 187, 210, 0.72);
+}
+
+.header-pill-segment--single .header-pill-segment__btn,
+.header-pill-segment__btn[aria-haspopup="dialog"],
+.header-pill-segment__btn[aria-controls="lunar-crater-controls-panel"] {
+    color: var(--header-pill-launcher-color);
+    border-color: rgba(184, 212, 138, 0.18);
+}
+
+.header-pill-segment--single .header-pill-segment__btn:hover,
+.header-pill-segment__btn[aria-haspopup="dialog"]:hover,
+.header-pill-segment__btn[aria-controls="lunar-crater-controls-panel"]:hover {
+    color: #d9efad;
+    border-color: var(--header-pill-launcher-border);
+    background: var(--header-pill-launcher-bg);
+}
+
+.header-pill-segment--single .header-pill-segment__btn.is-open,
+.header-pill-segment--single .header-pill-segment__btn[aria-expanded="true"],
+.header-pill-segment__btn[aria-haspopup="dialog"].is-open,
+.header-pill-segment__btn[aria-haspopup="dialog"][aria-expanded="true"],
+.header-pill-segment__btn[aria-controls="lunar-crater-controls-panel"].is-open,
+.header-pill-segment__btn[aria-controls="lunar-crater-controls-panel"][aria-expanded="true"] {
+    color: #d9efad;
+    border-color: var(--header-pill-launcher-border);
+    background: var(--header-pill-launcher-bg);
+    text-shadow: 0 0 10px rgba(184, 212, 138, 0.24);
+}
+
+.lunar-crater-controls-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: calc(8px + var(--header-pill-toggle-lane));
+    z-index: 42;
+    display: grid;
+    width: min(360px, calc(100vw - 18px));
+    box-sizing: border-box;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid rgba(121, 171, 255, 0.34);
+    border-radius: 8px;
+    background: rgba(8, 12, 18, 0.96);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.46);
+    color: #e7edf7;
+    font-size: 10px;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.guides-controls-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: calc(8px + var(--header-pill-toggle-lane));
+    z-index: 43;
+    display: grid;
+    width: min(360px, calc(100vw - 18px));
+    box-sizing: border-box;
+    gap: 7px;
+    padding: 8px;
+    border: 1px solid rgba(121, 171, 255, 0.34);
+    border-radius: 8px;
+    background: rgba(8, 12, 18, 0.96);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.46);
+    color: #e7edf7;
+    font-size: 10px;
+}
+
+.surface-points-controls-panel {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2147483000;
+    display: grid;
+    width: min(300px, calc(100vw - 18px));
+    box-sizing: border-box;
+    gap: 7px;
+    padding: 8px;
+    border: 1px solid rgba(121, 171, 255, 0.34);
+    border-radius: 8px;
+    background: rgba(8, 12, 18, 0.96);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.46);
+    color: #e7edf7;
+    font-size: 10px;
+}
+
+.surface-points-controls-panel--anchored {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 1000;
+    width: min(300px, calc(100vw - 18px));
+}
+
+.guides-controls-panel[hidden],
+.surface-points-controls-panel[hidden] {
+    display: none !important;
+}
+
+.guides-controls-panel__header,
+.surface-points-controls-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.guides-controls-panel__title,
+.guides-controls-panel__section-title,
+.surface-points-controls-panel__title,
+.surface-points-controls-panel__section-title {
+    color: #dce8ff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.guides-controls-panel__section-title,
+.surface-points-controls-panel__section-title {
+    margin: 2px 0 0;
+    color: #9fb9e4;
+    font-size: 9px;
+}
+
+.guides-controls-panel__close,
+.surface-points-controls-panel__close {
+    border: 1px solid rgba(121, 171, 255, 0.34);
+    border-radius: 999px;
+    background: rgba(12, 24, 44, 0.9);
+    color: #dce8ff;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    cursor: pointer;
+}
+
+.guides-controls-panel__close:hover,
+.surface-points-controls-panel__close:hover {
+    border-color: rgba(160, 196, 255, 0.62);
+    background: rgba(38, 68, 112, 0.96);
+}
+
+.guides-controls-panel__section,
+.surface-points-controls-panel__section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.surface-points-controls-panel__section:has(.surface-points-controls-panel__option:only-of-type) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.guides-controls-panel__section-title,
+.surface-points-controls-panel__section-title {
+    grid-column: 1 / -1;
+}
+
+.guides-controls-panel__option,
+.surface-points-controls-panel__option {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 24px;
+    padding: 4px 6px;
+    border: 1px solid rgba(100, 130, 180, 0.26);
+    border-radius: 6px;
+    background: rgba(5, 10, 17, 0.68);
+    color: #dbe6f7;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.guides-controls-panel__option--scene {
+    width: max-content;
+    max-width: 100%;
+}
+
+.guides-controls-panel__option:hover,
+.surface-points-controls-panel__option:hover {
+    border-color: rgba(160, 196, 255, 0.48);
+    background: rgba(30, 52, 86, 0.62);
+}
+
+.guides-controls-panel__option input,
+.surface-points-controls-panel__option input {
+    width: 13px;
+    height: 13px;
+    accent-color: #8ebcff;
+}
+
+.surface-points-controls-panel__swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px rgba(4, 8, 14, 0.88), 0 0 8px currentColor;
+}
+
+.surface-points-controls-panel__swatch--solar {
+    color: #ffd34d;
+    background: #ffd34d;
+}
+
+.surface-points-controls-panel__swatch--moon {
+    color: #d7dee8;
+    background: #d7dee8;
+}
+
+.surface-points-controls-panel__swatch--craft {
+    color: #2fe7ff;
+    background: #2fe7ff;
+}
+
+.lunar-crater-controls-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.lunar-crater-controls-panel__title {
+    color: #dce8ff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.lunar-crater-controls-panel__close {
+    border: 1px solid rgba(121, 171, 255, 0.34);
+    border-radius: 999px;
+    background: rgba(12, 24, 44, 0.9);
+    color: #dce8ff;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    cursor: pointer;
+}
+
+.lunar-crater-controls-panel__close:hover {
+    border-color: rgba(160, 196, 255, 0.62);
+    background: rgba(38, 68, 112, 0.96);
+}
+
+.lunar-crater-controls-panel[hidden] {
+    display: none !important;
+}
+
+.lunar-crater-controls-panel__toggles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    padding: 2px;
+    border: 1px solid rgba(100, 130, 180, 0.36);
+    border-radius: 8px;
+    background: rgba(5, 10, 17, 0.8);
+}
+
+.lunar-crater-controls-panel__mode-label {
+    margin-top: 2px;
+    color: #b9c5d8;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.lunar-crater-controls-panel__button {
+    height: 25px;
+    min-width: 0;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #b9c5d8;
+    font-size: var(--ui-type-label);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.lunar-crater-controls-panel__button:hover {
+    color: #eef5ff;
+    background: rgba(45, 75, 125, 0.34);
+}
+
+.lunar-crater-controls-panel__button:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+}
+
+.lunar-crater-controls-panel__button[aria-pressed="true"] {
+    background: var(--ui-annotation-accent-soft);
+    color: #eef5ff;
+}
+
+.lunar-crater-controls-panel__search {
+    display: grid;
+    gap: 4px;
+}
+
+.lunar-crater-controls-panel__search-label {
+    color: #b9c5d8;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.lunar-crater-controls-panel__search-input {
+    width: 100%;
+    height: 25px;
+    min-width: 0;
+    padding: 0 8px;
+    border: 1px solid rgba(121, 171, 255, 0.34);
+    border-radius: 6px;
+    background: rgba(5, 10, 17, 0.82);
+    color: #e8f0ff;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+.lunar-crater-controls-panel__search-input::placeholder {
+    color: rgba(188, 208, 241, 0.58);
+}
+
+.lunar-crater-controls-panel__search-input:focus {
+    border-color: rgba(174, 207, 255, 0.78);
+    outline: 0;
+    box-shadow: 0 0 0 2px rgba(121, 171, 255, 0.18);
+}
+
+.lunar-crater-controls-panel__presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.lunar-crater-controls-panel__preset {
+    border: 1px solid rgba(121, 171, 255, 0.34);
+    border-radius: 6px;
+    background: rgba(12, 24, 44, 0.9);
+    color: #dce8ff;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    min-height: 20px;
+    cursor: pointer;
+}
+
+.lunar-crater-controls-panel__preset:hover {
+    border-color: rgba(160, 196, 255, 0.62);
+    background: rgba(38, 68, 112, 0.96);
+}
+
+.lunar-crater-controls-panel__preset[aria-pressed="true"],
+.lunar-crater-controls-panel__preset.is-active {
+    border-color: rgba(174, 207, 255, 0.78);
+    background: rgba(52, 84, 132, 0.98);
+    color: #f2f7ff;
+}
+
+.lunar-crater-controls-panel__filter-toggle {
+    width: 100%;
+    min-height: 23px;
+    border: 1px solid rgba(121, 171, 255, 0.34);
+    border-radius: 6px;
+    background: rgba(12, 24, 44, 0.9);
+    color: #dce8ff;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.lunar-crater-controls-panel__filter-toggle:hover {
+    border-color: rgba(160, 196, 255, 0.62);
+    background: rgba(38, 68, 112, 0.96);
+}
+
+.lunar-crater-controls-panel__filter-toggle:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+}
+
+.lunar-crater-controls-panel__filter-toggle[aria-expanded="true"],
+.lunar-crater-controls-panel__filter-toggle.is-active {
+    border-color: rgba(174, 207, 255, 0.78);
+    background: rgba(52, 84, 132, 0.98);
+    color: #f2f7ff;
+}
+
+.lunar-crater-controls-panel__type-filters {
+    display: grid;
+    gap: 8px;
+    padding-right: 2px;
+}
+
+.lunar-crater-controls-panel__type-filters[hidden] {
+    display: none !important;
+}
+
+.lunar-crater-controls-panel__type-group {
+    display: grid;
+    gap: 5px;
+}
+
+.lunar-crater-controls-panel__type-group-title {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: rgba(188, 208, 241, 0.82);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.lunar-crater-controls-panel__type-group-title::before {
+    content: "▸";
+    display: inline-block;
+    width: 8px;
+    color: rgba(188, 208, 241, 0.9);
+    font-size: 10px;
+    line-height: 1;
+}
+
+.lunar-crater-controls-panel__type-group-title[aria-expanded="true"]::before {
+    content: "▾";
+}
+
+.lunar-crater-controls-panel__type-group-title:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+}
+
+.lunar-crater-controls-panel__type-group-rows {
+    display: grid;
+    gap: 18px;
+}
+
+.lunar-crater-controls-panel__type-group-rows[hidden] {
+    display: none !important;
+}
+
+.lunar-crater-controls-panel__type-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 14px 10px minmax(0, 1fr);
+    align-items: start;
+    gap: 1px 6px;
+    min-height: 26px;
+}
+
+.lunar-crater-controls-panel__type-row.is-disabled {
+    opacity: 0.65;
+}
+
+.lunar-crater-controls-panel__type-toggle {
+    margin: 0;
+    width: 12px;
+    height: 12px;
+}
+
+.lunar-crater-controls-panel__type-swatch {
+    width: 8px;
+    height: 8px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: var(--lunar-feature-type-color, var(--ui-annotation-accent));
+    box-shadow: 0 0 0 1px rgba(235, 244, 255, 0.45), 0 0 6px color-mix(in srgb, var(--lunar-feature-type-color, var(--ui-annotation-accent)) 72%, transparent);
+}
+
+.lunar-crater-controls-panel__type-label {
+    color: #d5e2f6;
+    font-size: var(--ui-type-label);
+    line-height: 1.25;
+    padding-right: 68px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lunar-crater-controls-panel__type-range {
+    display: grid;
+    grid-column: 3 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-width: 0;
+    margin-top: 0;
+}
+
+.lunar-crater-controls-panel__type-range-value {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    color: rgba(185, 207, 244, 0.96);
+    font-size: 8px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.lunar-crater-controls-panel__type-range-stack {
+    display: grid;
+    gap: 0;
+}
+
+.lunar-crater-controls-panel__dual-range {
+    position: relative;
+    height: 16px;
+    display: flex;
+    align-items: center;
+}
+
+.lunar-crater-controls-panel__dual-range::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: rgba(213, 224, 244, 0.5);
+}
+
+.lunar-crater-controls-panel__dual-range-fill {
+    position: absolute;
+    top: 50%;
+    height: 3px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: var(--ui-annotation-accent);
+    left: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+.lunar-crater-controls-panel__range-label,
+.lunar-crater-controls-panel__scale {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #b9c5d8;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+#lunar-crater-diameter-value,
+.lunar-crater-controls-panel__diameter-value {
+    min-width: 70px;
+    color: var(--ui-annotation-accent);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.lunar-crater-controls-panel__range-stack {
+    display: grid;
+    gap: 2px;
+}
+
+.lunar-crater-controls-panel__range {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    width: 100%;
+    height: 16px;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.lunar-crater-controls-panel__range--min,
+.lunar-crater-controls-panel__type-slider--min {
+    z-index: 4;
+}
+
+.lunar-crater-controls-panel__range--max,
+.lunar-crater-controls-panel__type-slider--max {
+    z-index: 3;
+}
+
+.lunar-crater-controls-panel__range:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.lunar-crater-controls-panel__range::-webkit-slider-runnable-track {
+    height: 2px;
+    border-radius: 999px;
+    background: transparent;
+}
+
+.lunar-crater-controls-panel__range::-webkit-slider-thumb {
+    width: 10px;
+    height: 10px;
+    margin-top: -4px;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 50%;
+    background: var(--ui-annotation-accent);
+    -webkit-appearance: none;
+    pointer-events: all;
+    cursor: pointer;
+}
+
+.lunar-crater-controls-panel__range::-moz-range-track {
+    height: 2px;
+    border-radius: 999px;
+    background: transparent;
+}
+
+.lunar-crater-controls-panel__range::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 50%;
+    background: var(--ui-annotation-accent);
+    pointer-events: all;
+    cursor: pointer;
+}
+
+.lunar-crater-controls-panel__type-range .lunar-crater-controls-panel__range::-webkit-slider-thumb {
+    width: 8px;
+    height: 8px;
+    margin-top: -3px;
+}
+
+.lunar-crater-controls-panel__type-range .lunar-crater-controls-panel__range::-moz-range-thumb {
+    width: 8px;
+    height: 8px;
+}
+
+.lunar-crater-controls-panel__scale {
+    margin-top: -4px;
+    color: rgba(185, 197, 216, 0.76);
+    font-size: 8px;
+}
+
+.lunar-crater-controls-panel__status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 13px;
+    gap: 8px;
+    color: rgba(185, 197, 216, 0.82);
+    font-size: var(--ui-type-label);
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.lunar-crater-controls-panel__count-value {
+    margin-left: auto;
+    color: #dce8ff;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.lunar-crater-controls-panel__busy-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ui-annotation-accent);
+    text-transform: uppercase;
+}
+
+.lunar-crater-controls-panel__busy-indicator::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: 1px solid rgba(121, 171, 255, 0.3);
+    border-top-color: var(--ui-annotation-accent);
+    border-radius: 50%;
+    animation: lunar-crater-spin 0.75s linear infinite;
+}
+
+.lunar-crater-controls-panel__busy-indicator[hidden] {
+    display: none !important;
+}
+
+.lunar-crater-controls-panel__nudge {
+    margin-top: -2px;
+    color: rgba(220, 232, 255, 0.82);
+    font-size: var(--ui-type-label);
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.lunar-crater-controls-panel__nudge[hidden] {
+    display: none !important;
+}
+
+.lunar-crater-controls-panel__search-results {
+    display: grid;
+    gap: 4px;
+    max-height: 150px;
+    overflow-y: auto;
+    padding: 5px;
+    border: 1px solid rgba(100, 130, 180, 0.28);
+    border-radius: 6px;
+    background: rgba(5, 10, 17, 0.72);
+}
+
+.lunar-crater-controls-panel__search-results[hidden] {
+    display: none !important;
+}
+
+.lunar-crater-controls-panel__search-results-header,
+.lunar-crater-controls-panel__search-results-overflow,
+.lunar-crater-controls-panel__search-results-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: rgba(185, 197, 216, 0.82);
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.lunar-crater-controls-panel__search-results-list {
+    display: grid;
+    gap: 3px;
+}
+
+.lunar-crater-controls-panel__search-result {
+    display: grid;
+    grid-template-columns: 13px 10px minmax(0, 1fr);
+    align-items: center;
+    gap: 5px;
+    min-height: 25px;
+    cursor: pointer;
+}
+
+.lunar-crater-controls-panel__search-result-check {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    accent-color: var(--ui-annotation-accent);
+}
+
+.lunar-crater-controls-panel__search-result-text {
+    display: grid;
+    min-width: 0;
+    gap: 1px;
+}
+
+.lunar-crater-controls-panel__search-result-name,
+.lunar-crater-controls-panel__search-result-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lunar-crater-controls-panel__search-result-name {
+    color: #dce8ff;
+    font-size: var(--ui-type-label);
+    font-weight: 700;
+}
+
+.lunar-crater-controls-panel__search-result-meta {
+    color: rgba(185, 197, 216, 0.82);
+    font-size: var(--ui-type-micro);
+    font-weight: 700;
+}
+
+@keyframes lunar-crater-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.header-main-fov {
+    display: inline-grid;
+    grid-template-columns: auto auto minmax(124px, 162px) minmax(52px, 66px);
+    align-items: center;
+    column-gap: 5px;
+    min-height: 21px;
+    padding: 0 8px;
+    border: 1px solid rgba(100, 130, 180, 0.44);
+    border-radius: 999px;
+    background: rgba(10, 18, 32, 0.82);
+    color: #dbe7ff;
+}
+
+.header-main-fov__label,
+.header-main-fov__value {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.header-main-fov__label {
+    color: #9db6d8;
+}
+
+.header-main-fov__value {
+    min-width: 0;
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    padding: 1px 5px;
+    border: 1px solid rgba(100, 130, 180, 0.44);
+    border-radius: 999px;
+    background: rgba(10, 18, 32, 0.6);
+    text-align: right;
+    color: #eef5ff;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+    user-select: none;
+}
+
+.header-main-fov__value:focus,
+.header-main-fov__value:focus-visible {
+    outline: none;
+}
+
+.header-main-fov__value.is-disabled,
+.header-main-fov__value[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.header-main-fov__auto {
+    min-height: 16px;
+    padding: 0 7px;
+    border: 1px solid rgba(100, 130, 180, 0.44);
+    border-radius: 999px;
+    background: rgba(10, 18, 32, 0.55);
+    color: #aebbd2;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.header-main-fov__auto:hover {
+    color: #dbe7ff;
+    background: rgba(45, 75, 125, 0.28);
+}
+
+.header-main-fov__auto[aria-pressed="true"] {
+    background: rgba(77, 141, 255, 0.22);
+    border-color: rgba(120, 170, 255, 0.72);
+    color: #eef5ff;
+}
+
+.header-main-fov__auto:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.header-main-fov__track {
+    display: grid;
+    grid-template-columns: auto minmax(72px, 1fr) auto;
+    align-items: center;
+    column-gap: 4px;
+    min-width: 0;
+}
+
+.header-main-fov__edge {
+    color: rgba(157, 182, 216, 0.78);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.header-main-fov__slider {
+    width: 100%;
+    min-width: 0;
+    accent-color: rgba(106, 169, 255, 1);
+}
+
+.header-main-fov__slider:disabled {
+    opacity: 0.55;
+}
+
+.settings-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.settings-panel__title {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.settings-panel__body {
+    padding: 6px 8px 8px;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.settings-panel__sections {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.settings-panel__filtered-hidden {
+    display: none !important;
+}
+
+.camera-target-icon-sprite {
+    display: none;
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.settings-section {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--ui-radius-md);
+    padding: 5px 7px 6px;
+    background: rgba(255, 255, 255, 0.02);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.settings-section__title {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0 4px;
+}
+
+.settings-section--advanced-collapsible .settings-section__title,
+.settings-section--mobile-collapsible .settings-section__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    cursor: pointer;
+}
+
+.settings-section--advanced-collapsible .settings-section__title::after,
+.settings-section--mobile-collapsible .settings-section__title::after {
+    content: "\25BE";
+    font-size: 11px;
+    color: rgba(181, 208, 255, 0.9);
+}
+
+.settings-section--advanced-collapsible.settings-section--collapsed .settings-section__title::after,
+.settings-section--mobile-collapsible.settings-section--collapsed .settings-section__title::after {
+    content: "\25B8";
+}
+
+.settings-section--advanced-collapsible.settings-section--collapsed > :not(.settings-section__title),
+.settings-section--mobile-collapsible.settings-section--collapsed > :not(.settings-section__title) {
+    display: none;
+}
+
+.settings-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.settings-row--hidden {
+    display: none;
+}
+
+.settings-options {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.settings-options--pairs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3px;
+}
+
+.camera-pill-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.camera-pill-group--plane {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.camera-pill-group--dimension {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.camera-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 22px;
+    padding: 2px 6px;
+    border-radius: var(--ui-radius-sm);
+    border: 1px solid var(--ui-border-1);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ui-text-2);
+    font-size: 9px;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.camera-pill span {
+    pointer-events: none;
+}
+
+.camera-pill__icon {
+    display: none;
+}
+
+.camera-pill input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+}
+
+.camera-pill-group--plane .camera-pill {
+    min-height: 20px;
+    padding: 2px 4px;
+    font-size: 9px;
+}
+
+.camera-pill:has(input:checked) {
+    background: rgba(77, 141, 255, 0.18);
+    border-color: rgba(110, 162, 255, 0.88);
+    color: #ecf3ff;
+}
+
+.camera-pill:has(input:focus-visible) {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+}
+
+.camera-pill.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (min-width: 601px) {
+    #settings-panel-button {
+        display: none;
+    }
+
+    #advanced-controls-pill-wrap {
+        display: inline-grid;
+    }
+
+    .settings-panel {
+        max-width: min(94vw, 380px);
+    }
+
+    .settings-panel--advanced {
+        max-width: min(94vw, 360px);
+    }
+
+    .settings-panel--advanced .settings-section--camera .camera-pill-group--camera-targets {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .settings-panel--advanced .settings-section--camera .camera-pill--target-icon {
+        min-height: 24px;
+        padding: 2px;
+    }
+
+    .settings-panel--advanced .settings-section--camera .camera-pill__text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .settings-panel--advanced .settings-section--camera .camera-pill__icon {
+        display: block;
+        position: static;
+        width: 16px;
+        height: 16px;
+        min-width: 0;
+        min-height: 0;
+        color: currentColor;
+        fill: none;
+        overflow: visible;
+        pointer-events: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .settings-panel--advanced .settings-section--camera .camera-pill__icon--moon {
+        fill: currentColor;
+        stroke-width: 0;
+    }
+
+    .settings-section--view .settings-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 8px;
+        row-gap: 3px;
+        align-items: start;
+    }
+
+    .settings-section--view .settings-option--orbit-style,
+    .settings-section--view #active-craft-row,
+    .settings-section--view .settings-row--trail-controls {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 600px) {
+    #advanced-controls-pill-wrap {
+        display: none;
+    }
+
+    #settings-panel-button {
+        min-width: 36px;
+        padding: 0 9px;
+    }
+
+    #header-pill-strip {
+        --header-pill-toggle-lane: 34px;
+        row-gap: 5px;
+        padding-top: 4px;
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+
+    .header-pill-strip__toggle {
+        top: 4px;
+        left: 4px;
+        bottom: 4px;
+        width: 20px;
+        font-size: 13px;
+        border-radius: 10px;
+    }
+
+    #header-pill-strip-primary {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        scroll-snap-type: x proximity;
+        scroll-padding-left: 14px;
+        touch-action: pan-x;
+        padding: 0 6px 3px 0;
+    }
+
+    #header-pill-strip-primary::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+    }
+
+    #header-pill-strip-primary .header-pill-strip__spacer--primary {
+        display: block;
+        width: var(--header-pill-toggle-lane);
+        min-width: var(--header-pill-toggle-lane);
+        flex: 0 0 var(--header-pill-toggle-lane);
+    }
+
+    #header-pill-strip-secondary {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        scroll-snap-type: x proximity;
+        scroll-padding-left: 14px;
+        touch-action: pan-x;
+        padding: 0 6px 2px 0;
+    }
+
+    #header-pill-strip-secondary::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+    }
+
+    #header-pill-strip-secondary .header-pill-strip__spacer--secondary {
+        display: block;
+        flex: 0 0 var(--header-pill-toggle-lane);
+    }
+
+    #header-pill-strip-tertiary {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        scroll-snap-type: x proximity;
+        scroll-padding-left: 14px;
+        touch-action: pan-x;
+        padding: 0 6px 2px 0;
+    }
+
+    #header-pill-strip-tertiary::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+    }
+
+    #header-pill-strip-tertiary .header-pill-strip__spacer--tertiary {
+        display: block;
+        flex: 0 0 var(--header-pill-toggle-lane);
+    }
+
+    #header-pill-strip-tertiary .header-pill-group {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    #header-pill-strip-tertiary .header-pill-group__label {
+        display: inline-block;
+        font-size: 9px;
+        line-height: 1;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+    }
+
+    #header-pill-strip-tertiary > .header-pill-segment--single {
+        align-self: flex-end;
+    }
+
+    #header-pill-strip-primary .header-pill-group[hidden] {
+        display: none !important;
+    }
+
+    #header-pill-strip-primary .header-pill-group__label {
+        display: inline-block;
+        font-size: 9px;
+        line-height: 1;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+        color: var(--header-pill-group-label-color);
+        text-transform: uppercase;
+        align-self: end;
+    }
+
+    .header-pill-segment__btn {
+        min-width: 34px;
+        height: 23px;
+        padding: 0 6px;
+        font-size: 9px;
+    }
+
+    .header-toggle-pill {
+        height: 23px;
+        padding: 0 9px;
+        font-size: 9px;
+        scroll-snap-align: start;
+        white-space: nowrap;
+    }
+
+    .camera-pill-group--plane {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    :root {
+        --timeline-dock-height: 86px;
+        --timeline-dock-offset: 4px;
+    }
+}
+
+.settings-option {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--ui-text-2);
+    cursor: pointer;
+}
+
+.settings-option--hidden {
+    display: none !important;
+}
+
+.settings-option label {
+    cursor: pointer;
+}
+
+.settings-option.is-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.settings-option.is-disabled label,
+.settings-option.is-disabled span {
+    cursor: not-allowed;
+}
+
+.settings-subtitle {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ui-text-2);
+}
+
+.settings-note {
+    margin-top: 4px;
+    font-size: 9px;
+    color: var(--ui-text-2);
+}
+
+.settings-note.is-active {
+    color: #c7dfff;
+}
+
+.camera-fromto-selects {
+    display: none;
+}
+
+.settings-option input {
+    margin: 0;
+    accent-color: var(--ui-accent-1);
+}
+
+.settings-panel select {
+    width: 100%;
+    padding: 4px 6px;
+    border-radius: var(--ui-radius-sm);
+    border: 1px solid var(--ui-border-1);
+    background: rgba(0, 0, 0, 0.36);
+    color: var(--ui-text-1);
+    font-size: 10px;
+}
+
+.settings-panel input[type="checkbox"],
+.settings-panel input[type="radio"] {
+    width: 11px;
+    height: 11px;
+}
+
+.settings-row--trail-controls {
+    gap: 1px;
+    margin-top: -2px;
+}
+
+.settings-range-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 9px;
+    color: var(--ui-text-2);
+    line-height: 1.05;
+}
+
+.settings-range-value {
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-1);
+    min-width: 30px;
+    text-align: right;
+}
+
+.settings-row--trail-controls input[type="range"] {
+    width: 100%;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--ui-accent-1);
+}
+
+.settings-row--trail-controls input[type="range"]::-webkit-slider-runnable-track {
+    height: 3px;
+}
+
+.settings-row--trail-controls input[type="range"]::-webkit-slider-thumb {
+    width: 11px;
+    height: 11px;
+    margin-top: -4px;
+}
+
+.settings-row--trail-controls input[type="range"]::-moz-range-track {
+    height: 3px;
+}
+
+.settings-row--trail-controls input[type="range"]::-moz-range-thumb {
+    width: 11px;
+    height: 11px;
+}

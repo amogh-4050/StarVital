@@ -1,0 +1,60 @@
+{
+  "format": "ephemeris-manifest",
+  "version": "1.0",
+  "mission": "artemis2",
+  "phases": {
+    "geo": {
+      "orbits_file": "geo-ORION",
+      "tolerance_km": 5,
+      "artifacts": {
+        "npz": {
+          "runtime": "geo-ORION.npz",
+          "generated": "data-generated/artemis2/geo-ORION.npz"
+        },
+        "chebyshev": {
+          "runtime": "geo-ORION-cheb.json",
+          "generated": "assets/artemis2/data/geo-ORION-cheb.json"
+        },
+        "meta": {
+          "runtime": "geo-ORION-meta.json",
+          "generated": "data-generated/artemis2/geo-ORION-meta.json"
+        },
+        "json": {
+          "runtime": "geo-ORION.json",
+          "generated": "data-generated/artemis2/geo-ORION.json"
+        }
+      }
+    },
+    "lunar": {
+      "orbits_file": "lunar-ORION",
+      "tolerance_km": 5,
+      "artifacts": {
+        "npz": {
+          "runtime": "lunar-ORION.npz",
+          "generated": "data-generated/artemis2/lunar-ORION.npz"
+        },
+        "chebyshev": {
+          "runtime": "lunar-ORION-cheb.json",
+          "generated": "assets/artemis2/data/lunar-ORION-cheb.json"
+        },
+        "meta": {
+          "runtime": "lunar-ORION-meta.json",
+          "generated": "data-generated/artemis2/lunar-ORION-meta.json"
+        },
+        "json": {
+          "runtime": "lunar-ORION.json",
+          "generated": "data-generated/artemis2/lunar-ORION.json"
+        }
+      }
+    }
+  },
+  "post_horizons_extension": {
+    "kind": "app-generated",
+    "segment_label": "Ballistic splashdown continuation",
+    "short_label": "Generated final descent",
+    "summary": "App-modeled ballistic continuation from the final published JPL HORIZONS Orion sample through splashdown.",
+    "ui_note": "The final descent from the last published Orion sample through splashdown is app-generated ballistic continuation data, not JPL HORIZONS vector data.",
+    "source_end_time": "2026-04-10T23:53:32Z",
+    "runtime_end_time": "2026-04-11T00:08:21Z"
+  }
+}

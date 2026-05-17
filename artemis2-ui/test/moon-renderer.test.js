@@ -1,0 +1,536 @@
+import { describe, expect, it, vi, afterEach } from "vitest";
+import * as THREE from "three";
+
+import { MoonRenderer } from "../src/platform/js/rendering/moon-renderer.js";
+
+function stubCanvasDocument() {
+    const originalDocument = globalThis.document;
+    const context2d = {
+        font: "",
+        textAlign: "",
+        textBaseline: "",
+        fillStyle: "",
+        strokeStyle: "",
+        lineWidth: 1,
+        measureText: vi.fn((text) => ({ width: String(text).length * 12 })),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        quadraticCurveTo: vi.fn(),
+        closePath: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        fillText: vi.fn(),
+    };
+    vi.stubGlobal("document", {
+        ...originalDocument,
+        createElement: vi.fn(() => ({
+            width: 0,
+            height: 0,
+            getContext: vi.fn(() => context2d),
+        })),
+    });
+    return context2d;
+}
+
+describe("MoonRenderer", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("keeps generated normal-map flipY aligned with the source displacement texture", () => {
+        const originalDocument = globalThis.document;
+        const pixelData = new Uint8ClampedArray([
+            0, 0, 0, 255,
+            255, 255, 255, 255,
+            255, 255, 255, 255,
+            0, 0, 0, 255,
+        ]);
+        const context2d = {
+            drawImage: vi.fn(),
+            getImageData: vi.fn(() => ({ data: pixelData })),
+        };
+        vi.stubGlobal("document", {
+            ...originalDocument,
+            createElement: vi.fn(() => ({
+                width: 0,
+                height: 0,
+                getContext: vi.fn(() => context2d),
+            })),
+        });
+
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+        displacementTexture.flipY = true;
+        displacementTexture.wrapS = THREE.RepeatWrapping;
+        displacementTexture.wrapT = THREE.MirroredRepeatWrapping;
+
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.create();
+
+        expect(moonRenderer.generatedNormalMap).toBeTruthy();
+        expect(moonRenderer.generatedNormalMap.flipY).toBe(true);
+        expect(moonRenderer.generatedNormalMap.wrapS).toBe(THREE.RepeatWrapping);
+        expect(moonRenderer.generatedNormalMap.wrapT).toBe(THREE.MirroredRepeatWrapping);
+
+        moonRenderer.dispose();
+    });
+
+    it("does not build the generated normal map during setRenderSettings before create() runs", () => {
+        // Regression for the addMoon() call sequence:
+        //   setTextures(...) -> setRenderSettings(...) -> create(..., defer=true)
+        // The defer flag on create() is useless if setRenderSettings already
+        // triggered the build. Before this fix, _refreshGeneratedNormalMap fired
+        // inside setRenderSettings even when this.mesh was null, paying the
+        // full ~300-500ms canvas+Float32 cost on the first-frame path.
+        const originalDocument = globalThis.document;
+        const createElement = vi.fn(() => ({
+            width: 0,
+            height: 0,
+            getContext: vi.fn(() => ({
+                drawImage: vi.fn(),
+                getImageData: vi.fn(() => ({ data: new Uint8ClampedArray(16) })),
+            })),
+        }));
+        vi.stubGlobal("document", { ...originalDocument, createElement });
+
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+
+        // Mirror the real addMoon() sequence.
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.setRenderSettings({ normalMapMaxWidth: 64 });
+
+        // setRenderSettings must not have built the normal map (no mesh yet).
+        expect(createElement).not.toHaveBeenCalled();
+        expect(moonRenderer.generatedNormalMap).toBeNull();
+
+        moonRenderer.create(false, false, { deferGeneratedNormalMap: true });
+
+        // create(defer=true) must not build either.
+        expect(createElement).not.toHaveBeenCalled();
+        expect(moonRenderer.generatedNormalMap).toBeNull();
+        expect(moonRenderer.mesh.material.bumpMap).toBe(displacementTexture);
+        expect(moonRenderer.mesh.material.normalMap).toBeNull();
+
+        // Now upgrade explicitly (simulates the requestIdleCallback in addMoon).
+        moonRenderer.refreshGeneratedNormalMap();
+        expect(createElement).toHaveBeenCalled();
+        expect(moonRenderer.generatedNormalMap).toBeTruthy();
+        expect(moonRenderer.mesh.material.normalMap).toBe(moonRenderer.generatedNormalMap);
+        expect(moonRenderer.mesh.material.bumpMap).toBeNull();
+
+        moonRenderer.dispose();
+    });
+
+    it("skips the synchronous generated normal-map build when deferGeneratedNormalMap is set", () => {
+        const originalDocument = globalThis.document;
+        // Spy on createElement to prove no canvas is constructed (which is the
+        // expensive step inside buildMoonNormalMapFromHeightTexture).
+        const createElement = vi.fn(() => ({
+            width: 0,
+            height: 0,
+            getContext: vi.fn(() => ({
+                drawImage: vi.fn(),
+                getImageData: vi.fn(() => ({ data: new Uint8ClampedArray(16) })),
+            })),
+        }));
+        vi.stubGlobal("document", { ...originalDocument, createElement });
+
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.create(false, false, { deferGeneratedNormalMap: true });
+
+        expect(createElement).not.toHaveBeenCalled();
+        expect(moonRenderer.generatedNormalMap).toBeNull();
+        // The mesh material should fall back to bumpMap-based shading until
+        // refreshGeneratedNormalMap is called.
+        expect(moonRenderer.mesh.material.bumpMap).toBe(displacementTexture);
+        expect(moonRenderer.mesh.material.normalMap).toBeNull();
+
+        // Now upgrade and confirm the normal map is actually built.
+        moonRenderer.refreshGeneratedNormalMap();
+        expect(createElement).toHaveBeenCalled();
+        expect(moonRenderer.generatedNormalMap).toBeTruthy();
+        expect(moonRenderer.mesh.material.normalMap).toBe(moonRenderer.generatedNormalMap);
+        expect(moonRenderer.mesh.material.bumpMap).toBeNull();
+
+        moonRenderer.dispose();
+    });
+
+    it("initializes lunar photometric presentation defaults on the Moon material", () => {
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+        const normalTexture = new THREE.Texture();
+
+        moonRenderer.setTextures(colorTexture, displacementTexture, normalTexture);
+        moonRenderer.create();
+
+        const material = moonRenderer.mesh.material;
+        expect(material.userData.moonHighlightBoost).toBeCloseTo(1.20, 4);
+        expect(material.userData.moonTerminatorShadowFloor).toBeCloseTo(0.0, 4);
+        expect(material.userData.moonTerminatorIndirectOcclusion).toBeCloseTo(1.0, 4);
+        expect(material.userData.moonTerrainShadowStrength).toBeCloseTo(2.2, 4);
+        expect(material.userData.moonTerrainShadowTexelStride).toBeCloseTo(7.0, 4);
+        expect(material.userData.moonTerrainShadowSlopeBias).toBeCloseTo(0.0014, 4);
+        expect(material.userData.moonHeightTexelSize.x).toBeCloseTo(0.5, 4);
+        expect(material.userData.moonHeightTexelSize.y).toBeCloseTo(0.5, 4);
+
+        moonRenderer.dispose();
+    });
+
+    it("creates a toggleable selenographic latitude and longitude grid", () => {
+        stubCanvasDocument();
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.create(false, false, {
+            deferGeneratedNormalMap: true,
+            latLonGridVisible: true,
+        });
+
+        expect(moonRenderer.latLonGrid).toBeTruthy();
+        expect(moonRenderer.latLonGrid.name).toBe("moon-lat-lon-grid");
+        expect(moonRenderer.latLonGrid.visible).toBe(true);
+        expect(moonRenderer.latLonGrid.children).toHaveLength(3);
+        expect(moonRenderer.latLonLabels).toBeTruthy();
+        expect(moonRenderer.latLonLabels.visible).toBe(true);
+        expect(moonRenderer.latLonLabels.children.length).toBeGreaterThan(0);
+        expect(moonRenderer.container.children).toContain(moonRenderer.latLonGrid);
+        expect(moonRenderer.container.children).toContain(moonRenderer.latLonLabels);
+
+        moonRenderer.setLatLonGridVisible(false);
+        expect(moonRenderer.latLonGrid.visible).toBe(false);
+        expect(moonRenderer.latLonLabels.visible).toBe(false);
+
+        moonRenderer.setLatLonGridVisible(true);
+        moonRenderer.setLatLonLabelsVisible(false);
+        expect(moonRenderer.latLonGrid.visible).toBe(true);
+        expect(moonRenderer.latLonLabels.visible).toBe(false);
+
+        moonRenderer.dispose();
+    });
+
+    it("adapts the selenographic grid granularity from camera zoom", () => {
+        stubCanvasDocument();
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.create(false, false, {
+            deferGeneratedNormalMap: true,
+            latLonGridVisible: true,
+        });
+
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+        camera.position.set(0, 0, 40);
+        camera.updateMatrixWorld(true);
+        moonRenderer.updateLatLonGridForCamera({
+            camera,
+            rendererDomElement: { clientHeight: 400 },
+        });
+        expect(moonRenderer.latLonGridStepDegrees).toBe(30);
+
+        camera.position.set(0, 0, 1.2);
+        camera.updateMatrixWorld(true);
+        moonRenderer.updateLatLonGridForCamera({
+            camera,
+            rendererDomElement: { clientHeight: 800 },
+        });
+        expect(moonRenderer.latLonGridStepDegrees).toBe(5);
+
+        moonRenderer.dispose();
+    });
+
+    it("skips selenographic grid camera updates while the overlay is inactive", () => {
+        stubCanvasDocument();
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.create(false, false, {
+            deferGeneratedNormalMap: true,
+        });
+
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+        camera.position.set(0, 0, 1.2);
+        camera.updateMatrixWorld(true);
+        const updatedWhileHidden = moonRenderer.updateLatLonGridForCamera({
+            camera,
+            rendererDomElement: { clientHeight: 800 },
+        });
+
+        expect(updatedWhileHidden).toBe(false);
+        expect(moonRenderer.latLonGridStepDegrees).toBe(10);
+        expect(moonRenderer.latLonLabels).toBeNull();
+
+        moonRenderer.setLatLonGridVisible(true);
+        const updatedWhileVisible = moonRenderer.updateLatLonGridForCamera({
+            camera,
+            rendererDomElement: { clientHeight: 800 },
+        });
+
+        expect(updatedWhileVisible).toBe(true);
+        expect(moonRenderer.latLonGridStepDegrees).toBe(5);
+
+        moonRenderer.dispose();
+    });
+
+    it("hides grid labels when the Moon is too small on screen", () => {
+        stubCanvasDocument();
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.create(false, false, {
+            deferGeneratedNormalMap: true,
+            latLonGridVisible: true,
+            latLonLabelsVisible: true,
+        });
+
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+        camera.position.set(0, 0, 10);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld(true);
+
+        moonRenderer.updateLatLonGridForCamera({
+            camera,
+            rendererDomElement: { clientHeight: 800 },
+        });
+
+        expect(moonRenderer.latLonGrid.visible).toBe(true);
+        expect(moonRenderer.latLonLabels.visible).toBe(false);
+
+        moonRenderer.dispose();
+    });
+
+    it("moves grid labels onto visible portions of their own latitude and longitude curves", () => {
+        stubCanvasDocument();
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.create(false, false, {
+            deferGeneratedNormalMap: true,
+            latLonGridVisible: true,
+        });
+
+        const findLabel = (text) => moonRenderer.latLonLabels.children.find(
+            (label) => label.userData.labelText === text,
+        );
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+
+        camera.position.set(0, 5, 0);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld(true);
+        moonRenderer.updateLatLonGridForCamera({
+            camera,
+            rendererDomElement: { clientHeight: 800 },
+        });
+        let latitudeLabel = findLabel("30°N");
+        let longitudeLabel = findLabel("60°E");
+        expect(latitudeLabel.position.x).toBeCloseTo(0, 4);
+        expect(latitudeLabel.position.y).toBeGreaterThan(0.7);
+        expect(longitudeLabel.visible).toBe(true);
+
+        camera.position.set(5, 0, 0);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld(true);
+        moonRenderer.updateLatLonGridForCamera({
+            camera,
+            rendererDomElement: { clientHeight: 800 },
+        });
+        latitudeLabel = findLabel("30°N");
+        expect(latitudeLabel.position.x).toBeGreaterThan(0.7);
+        expect(Math.abs(latitudeLabel.position.y)).toBeLessThan(0.01);
+
+        moonRenderer.dispose();
+    });
+
+    it("keeps hover labels close and adds coordinate decimals only when zoomed in", () => {
+        stubCanvasDocument();
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+
+        moonRenderer.setTextures(colorTexture, displacementTexture);
+        moonRenderer.create(false, false, {
+            deferGeneratedNormalMap: true,
+            latLonHoverEnabled: true,
+        });
+
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+        camera.position.set(0, 0, 6);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld(true);
+        moonRenderer.updateLatLonHoverFromPointer({
+            camera,
+            rendererDomElement: {
+                clientHeight: 800,
+                clientWidth: 800,
+                getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }),
+            },
+            clientX: 400,
+            clientY: 400,
+        });
+        expect(moonRenderer.latLonHoverLabel.visible).toBe(true);
+        expect(moonRenderer.latLonHoverLabel.userData.labelText).not.toMatch(/\d+\.\d/);
+        const farSurfacePoint = moonRenderer.latLonHoverPoint.clone()
+            .normalize()
+            .multiplyScalar(moonRenderer.radius * 1.018);
+        expect(moonRenderer.latLonHoverLabel.position.distanceTo(farSurfacePoint)).toBeLessThan(0.08);
+
+        camera.position.set(0, 0, 1.2);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld(true);
+        moonRenderer.updateLatLonHoverFromPointer({
+            camera,
+            rendererDomElement: {
+                clientHeight: 800,
+                clientWidth: 800,
+                getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }),
+            },
+            clientX: 430,
+            clientY: 370,
+        });
+        expect(moonRenderer.latLonHoverLabel.userData.labelText).toMatch(/\d+\.\d/);
+
+        moonRenderer.dispose();
+    });
+
+    it("refreshes Moon shader uniforms from mesh onBeforeRender after userData changes", () => {
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+        const normalTexture = new THREE.Texture();
+
+        moonRenderer.setTextures(colorTexture, displacementTexture, normalTexture);
+        moonRenderer.create();
+
+        const material = moonRenderer.mesh.material;
+        material.userData.moonPhotometricShader = {
+            uniforms: {
+                uMoonShadowLift: { value: 0 },
+                uMoonTerminatorShadowFloor: { value: 0 },
+                uMoonHeightMap: { value: null },
+                uMoonHeightTexelSize: { value: new THREE.Vector2() },
+                uMoonTerrainShadowStrength: { value: 0 },
+                uMoonTerrainShadowTexelStride: { value: 0 },
+                uMoonTerrainShadowSlopeBias: { value: 0 },
+            },
+        };
+        material.userData.moonShadowLift = 0.37;
+        material.userData.moonTerminatorShadowFloor = 0.22;
+        material.userData.moonTerrainShadowStrength = 0.77;
+        material.userData.moonTerrainShadowTexelStride = 4.5;
+        material.userData.moonTerrainShadowSlopeBias = 0.031;
+
+        moonRenderer.mesh.onBeforeRender();
+
+        expect(material.userData.moonPhotometricShader.uniforms.uMoonShadowLift.value).toBe(0.37);
+        expect(material.userData.moonPhotometricShader.uniforms.uMoonTerminatorShadowFloor.value).toBe(0.22);
+        expect(material.userData.moonPhotometricShader.uniforms.uMoonHeightMap.value).toBe(displacementTexture);
+        expect(material.userData.moonPhotometricShader.uniforms.uMoonTerrainShadowStrength.value).toBe(0.77);
+        expect(material.userData.moonPhotometricShader.uniforms.uMoonTerrainShadowTexelStride.value).toBe(4.5);
+        expect(material.userData.moonPhotometricShader.uniforms.uMoonTerrainShadowSlopeBias.value).toBe(0.031);
+
+        moonRenderer.dispose();
+    });
+
+    it("injects Moon artificial ambient outside the directional-light guard", () => {
+        const moonRenderer = new MoonRenderer(1);
+        const colorTexture = new THREE.Texture();
+        const displacementTexture = new THREE.Texture();
+        displacementTexture.image = { width: 2, height: 2 };
+        const normalTexture = new THREE.Texture();
+
+        moonRenderer.setTextures(colorTexture, displacementTexture, normalTexture);
+        moonRenderer.create();
+
+        const material = moonRenderer.mesh.material;
+        const shader = {
+            uniforms: {},
+            fragmentShader: [
+                "#include <common>",
+                "#include <lights_fragment_begin>",
+                "#include <lights_fragment_end>",
+                "vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;",
+            ].join("\n"),
+        };
+
+        material.onBeforeCompile(shader);
+
+        expect(material.customProgramCacheKey()).toContain("moon-photometric-v27-terrain-horizon-visibility");
+        expect(shader.fragmentShader).toContain("float moonSunDiskVisibleFraction(float rawNdotL)");
+        expect(shader.fragmentShader)
+            .toContain("float moonSmoothRawNdotLForVis = dot( normalize( nonPerturbedNormal ), moonLightDir );");
+        // Sun reconstruction must include the shadow factor — without it,
+        // shadowed pixels (eclipses, occultations) get over-subtracted and
+        // directDiffuse can go negative.
+        expect(shader.fragmentShader).toContain("float moonSunShadowFactor = 1.0;");
+        expect(shader.fragmentShader)
+            .toContain("moonNdotL * directionalLights[0].color * moonSunShadowFactor");
+        // Earthshine isolation: held aside and restored AFTER all Sun-side
+        // terminator multipliers + the dark-side crush.
+        expect(shader.fragmentShader)
+            .toContain("moonEarthshineDirectKept = max( reflectedLight.directDiffuse - moonSunDirectContribution, vec3(0.0) );");
+        expect(shader.fragmentShader)
+            .toContain("reflectedLight.directDiffuse = moonSunDirectContribution * moonSunVisibility;");
+        expect(shader.fragmentShader)
+            .toContain("outgoingLight += moonEarthshineDirectKept * moonFinalTerrainTone;");
+        // Old approaches must not leak back in.
+        expect(shader.fragmentShader).not.toContain("reflectedLight.directDiffuse *= moonSunVisibility");
+        expect(shader.fragmentShader)
+            .not.toContain("reflectedLight.directDiffuse += moonSunDirectContribution * (moonSunVisibility - 1.0);");
+        expect(shader.uniforms.uMoonHeightMap.value).toBe(displacementTexture);
+        expect(shader.fragmentShader).toContain("float moonLocalReliefDelta = moonNdotL - moonSmoothNdotL");
+        expect(shader.fragmentShader).toContain("float moonTerrainReliefBand = 1.0 - smoothstep");
+        expect(shader.fragmentShader).toContain("float moonTerrainCavity = max");
+        expect(shader.fragmentShader).toContain("float moonFinalTerrainTone = clamp");
+        expect(shader.fragmentShader).toContain("float moonTerrainHorizonLift = 0.0");
+        expect(shader.fragmentShader).toContain("float moonTerrainProminence = max");
+        expect(shader.fragmentShader).toContain("float moonEffectiveRawNdotLForVis = moonSmoothRawNdotLForVis + moonTerrainHorizonLift");
+        expect(shader.fragmentShader).toContain("float moonSunVisibility = moonSunDiskVisibleFraction( moonEffectiveRawNdotLForVis );");
+        expect(shader.fragmentShader).toContain("reflectedLight.indirectDiffuse *= 1.0 - moonFinalCavityDarkenFromHeight");
+        expect(shader.fragmentShader).toContain("float moonTerrainSelfShadow = 0.0");
+        expect(shader.fragmentShader).toContain("reflectedLight.directDiffuse *= 1.0 - moonTerrainShadow");
+        expect(shader.fragmentShader).toContain("float moonShadowWeight = 1.0");
+        expect(shader.fragmentShader)
+            .toContain("float moonTerminatorScale = mix( 1.0, moonTerminatorScaleRaw, 0.42 );");
+        expect(shader.fragmentShader).not.toContain("moonSunlitTerminatorToneFloor");
+        expect(shader.fragmentShader)
+            .toContain("float moonSunSlope = max( moonLightTangent.z, 0.0 ) / max( moonLightTangentPlanarLength, 1e-4 );");
+        expect(shader.fragmentShader).toContain("for ( int moonSampleIndex = 1; moonSampleIndex <= 12; moonSampleIndex += 1 )");
+        expect(shader.fragmentShader).toContain("float moonRequiredRise = moonSunSlope * moonSlopeScale * moonSampleDistance * 7.0;");
+        expect(shader.fragmentShader).not.toContain("moonHorizonRise");
+        expect(shader.fragmentShader)
+            .toContain("smoothstep( -MOON_SUN_SIN_ALPHA, 0.025, moonEffectiveRawNdotLForVis )");
+        expect(shader.fragmentShader).not.toContain("smoothstep( 0.045, 0.22, moonSmoothNdotL )");
+        expect(shader.fragmentShader).not.toContain("smoothstep( 0.0, 0.055, moonSmoothNdotL )");
+        expect(shader.fragmentShader).toContain("#endif\n    reflectedLight.indirectDiffuse += diffuseColor.rgb * ( uMoonShadowLift * moonShadowWeight * 0.72 );");
+
+        moonRenderer.dispose();
+    });
+});

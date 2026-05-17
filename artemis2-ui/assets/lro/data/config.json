@@ -1,0 +1,160 @@
+{
+  "spacecraft_mnemonic": "LRO",
+  "spacecraft_id": -85,
+  "mission_name": "LRO",
+  "mission_name_short": "LRO",
+  "mission_url": "http://lro.gsfc.nasa.gov/",
+  "mission_description": "LRO Orbit Animation by Sankar Viswanathan",
+  "mission_keywords": "animation, lro, mission, moon, orbit",
+  "mission_github": "https://github.com/kvsankar/moon-mission",
+  "ephemeris_source": "chebyshev",
+  "ephemeris_sources": {
+    "SC": "chebyshev",
+    "MOON": "chebyshev",
+    "EARTH": "chebyshev",
+    "SUN": "chebyshev"
+  },
+  "ui": {
+    "pageTitle": "LRO - Orbit Animation",
+    "headerTitle": "LRO",
+    "lockOnLabel": "LRO",
+    "orbitLabel": "LRO Orbit",
+    "descentOrbitLabel": "LRO Orbit"
+  },
+  "is_lunar": true,
+  "origins": [
+    "geo",
+    "lunar"
+  ],
+  "geo": {
+    "time_scale": "TDB",
+    "start_year": "2009",
+    "start_month": "06",
+    "start_day": "18",
+    "start_hour": "22",
+    "start_minute": "18",
+    "stop_year": "2009",
+    "stop_month": "09",
+    "stop_day": "18",
+    "stop_hour": "22",
+    "stop_minute": "16",
+    "step_size_in_seconds": 60,
+    "planets": [
+      "MOON",
+      "SC"
+    ],
+    "center": "earth_center",
+    "orbits_file": "geo-LRO"
+  },
+  "lunar": {
+    "time_scale": "TDB",
+    "start_year": "2009",
+    "start_month": "06",
+    "start_day": "18",
+    "start_hour": "22",
+    "start_minute": "18",
+    "stop_year": "2009",
+    "stop_month": "09",
+    "stop_day": "18",
+    "stop_hour": "22",
+    "stop_minute": "16",
+    "step_size_in_seconds": 60,
+    "planets": [
+      "SC",
+      "EARTH"
+    ],
+    "center": "moon_center",
+    "orbits_file": "lunar-LRO"
+  },
+  "landing": {
+    "time_scale": "TDB",
+    "enabled": false,
+    "comment": "No dedicated high-resolution landing slice configured for this mission.",
+    "start_year": "2009",
+    "start_month": "06",
+    "start_day": "18",
+    "start_hour": "22",
+    "start_minute": "16",
+    "stop_year": "2009",
+    "stop_month": "06",
+    "stop_day": "18",
+    "stop_hour": "22",
+    "stop_minute": "16",
+    "step_size_in_seconds": 1,
+    "planets": [
+      "SC"
+    ],
+    "center": "moon_center",
+    "orbits_file": "landing-LRO"
+  },
+  "spacecraftModel": {
+    "enabled": false,
+    "comment": "3D model not configured for LRO."
+  },
+  "events": {
+    "time_scale": "UTC",
+    "missionStart": {
+      "startTime": "2009-06-18T09:32:00Z",
+      "durationSeconds": 0,
+      "label": "🚀 Launch",
+      "burnFlag": false,
+      "infoText": "Mission timeline start",
+      "body": "SC"
+    },
+    "reconStart": {
+      "startTime": "2009-06-18T22:16:00Z",
+      "durationSeconds": 0,
+      "label": "Reconstruction Start",
+      "burnFlag": false,
+      "infoText": "Start of reconstructed trajectory",
+      "body": "SC"
+    },
+    "predictStart": {
+      "startTime": "2025-09-15T00:01:00Z",
+      "durationSeconds": 0,
+      "label": "Predict Updates",
+      "burnFlag": false,
+      "infoText": "Start of periodic tag-up prediction segment",
+      "body": "SC"
+    },
+    "now": {
+      "kind": "now",
+      "timeSource": {
+        "type": "now"
+      },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "⏰ Now",
+      "burnFlag": false,
+      "infoText": "Now",
+      "body": ""
+    },
+    "lroDataEnd": {
+      "kind": "data_end",
+      "timeSource": {
+        "type": "data_end",
+        "spacecraftMnemonic": "LRO"
+      },
+      "startTime": "dynamic",
+      "durationSeconds": 0,
+      "label": "🏁LRO Data End",
+      "burnFlag": false,
+      "infoText": "LRO Data End",
+      "body": ""
+    }
+  },
+  "eventConfigs": {
+    "geo": [
+      "missionStart",
+      "reconStart",
+      "now",
+      "lroDataEnd"
+    ],
+    "lunar": [
+      "missionStart",
+      "reconStart",
+      "now",
+      "lroDataEnd"
+    ]
+  }
+}
